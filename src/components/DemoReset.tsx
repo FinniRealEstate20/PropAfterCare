@@ -30,7 +30,7 @@ export function DemoReset() {
       clearAllPacKeys();
       clearCookie('pac-active-buyer');
       await Promise.all(
-        ['/api/submissions', '/api/review-requests', '/api/form-reports'].map(url =>
+        ['/api/submissions', '/api/review-requests', '/api/form-reports', '/api/milestones?all=1'].map(url =>
           fetch(url, { method: 'DELETE' }).catch(() => null)
         )
       );

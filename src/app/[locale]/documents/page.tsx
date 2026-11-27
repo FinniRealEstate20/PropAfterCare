@@ -19,7 +19,7 @@ export default async function DocumentsPage({
   const t = await getTranslations('documents');
   const tc = await getTranslations('common');
   const buyer = await getActiveBuyer();
-  const underReview = formsUnderReview();
+  const underReview = await formsUnderReview();
   const forms = formsFor(buyer.propertyType).map(f =>
     underReview.has(f.id) ? { ...f, status: 'under_review' as const } : f
   );

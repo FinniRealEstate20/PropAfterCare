@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { CHAT_SYSTEM_PROMPT, findDemoAnswer } from '@/lib/chatSystem';
+import { getActiveBuyer } from '@/lib/activeBuyer';
+import { getDataStore } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
@@ -19,6 +21,13 @@ export async function POST(request: Request) {
 
   if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
     return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+  }
+
+  // Trigger-Bedingung 3 ("KI-Chat ≥ 1× genutzt") server-seitig festhalten.
+  try {
+    await getDataStore().markChatUsed((await getActiveBuyer()).id);
+  } catch (err) {
+    console.error('[chat] Chat-Nutzung konnte nicht gespeichert werden', err);
   }
 
   const apiKey = process.env.ANTHROPIC_API_KEY;

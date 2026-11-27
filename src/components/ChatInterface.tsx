@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertTriangleIcon, InfoIcon } from './icons';
-import { markChatUsed } from '@/lib/chatUsageStore';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -69,7 +68,6 @@ export function ChatInterface({ propertyType }: { propertyType?: string }) {
       const data = (await res.json()) as { content: string; mode?: 'demo' | 'live' | 'fallback' };
       setMessages([...nextMessages, { role: 'assistant', content: data.content }]);
       if (data.mode) setMode(data.mode);
-      markChatUsed();
     } catch {
       setMessages([
         ...nextMessages,

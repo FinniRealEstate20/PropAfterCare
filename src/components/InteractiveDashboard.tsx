@@ -17,6 +17,7 @@ export function InteractiveDashboard({ buyer, locale }: { buyer: Buyer; locale: 
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
+    // 1. Lokaler Cache für sofortige Anzeige, 2. Server-Stand (geräteübergreifend) gewinnt.
     const stored = loadStatuses(buyer.id);
     if (Object.keys(stored).length > 0) {
       setMilestones(prev =>
@@ -24,7 +25,29 @@ export function InteractiveDashboard({ buyer, locale }: { buyer: Buyer; locale: 
       );
     }
     setHydrated(true);
+
+    let cancelled = false;
+    fetch(`/api/milestones?buyerId=${encodeURIComponent(buyer.id)}`, { cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : null))
+      .then((json: { states: Record<string, { status: MilestoneStatus }> } | null) => {
+        if (cancelled || !json) return;
+        setMilestones(prev =>
+          prev.map(m => (json.states[m.id] ? { ...m, status: json.states[m.id].status } : m))
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [buyer.id]);
+
+  function syncToServer(milestoneId: string, status: MilestoneStatus) {
+    void fetch('/api/milestones', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ milestoneId, status })
+    }).catch(() => undefined);
+  }
 
   function toggle(id: string) {
     setMilestones(prev =>
@@ -32,6 +55,7 @@ export function InteractiveDashboard({ buyer, locale }: { buyer: Buyer; locale: 
         if (m.id !== id) return m;
         const nextStatus: MilestoneStatus = m.status === 'done' ? 'open' : 'done';
         saveStatus(buyer.id, m.id, nextStatus);
+        syncToServer(m.id, nextStatus);
         return { ...m, status: nextStatus };
       })
     );
@@ -40,6 +64,7 @@ export function InteractiveDashboard({ buyer, locale }: { buyer: Buyer; locale: 
   function reset() {
     resetBuyer(buyer.id);
     setMilestones(buyer.milestones);
+    void fetch('/api/milestones', { method: 'DELETE' }).catch(() => undefined);
   }
 
   const grouped = useMemo(() => milestonesByPhase(milestones), [milestones]);

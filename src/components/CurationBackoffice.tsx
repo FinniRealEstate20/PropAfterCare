@@ -17,6 +17,21 @@ function slaLabel(createdAt: string): { text: string; overdue: boolean } {
   return { text: `noch ${hours} Std`, overdue: false };
 }
 
+export function BackofficeLogout() {
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await fetch('/api/backoffice/session', { method: 'DELETE' }).catch(() => null);
+        window.location.reload();
+      }}
+      className="text-sm font-medium text-ink-soft hover:text-ink"
+    >
+      Abmelden
+    </button>
+  );
+}
+
 export function CurationBackoffice({ formNames }: { formNames: Record<string, string> }) {
   const [reports, setReports] = useState<FormReportDTO[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -42,11 +57,16 @@ export function CurationBackoffice({ formNames }: { formNames: Record<string, st
   async function decide(id: string, decision: 'confirmed' | 'rejected') {
     setBusy(id);
     try {
-      await fetch('/api/form-reports', {
+      const res = await fetch('/api/form-reports', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, decision, note: notes[id] })
       });
+      if (res.status === 401) {
+        // Sitzung abgelaufen → zurück zum Login
+        window.location.assign(`${window.location.pathname.replace(/\/admin.*/, '')}/admin/login`);
+        return;
+      }
       await load();
     } finally {
       setBusy(null);

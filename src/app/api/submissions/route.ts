@@ -6,6 +6,9 @@ import {
   type SubmissionChannel,
   type SubmissionStatus
 } from '@/lib/submissions/server';
+import { getActiveBuyer } from '@/lib/activeBuyer';
+import { getBuyer } from '@/lib/mockData';
+import { DEMO_DISABLED_RESPONSE, isDemoMode } from '@/lib/demoMode';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,21 +52,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'missing_fields' }, { status: 400 });
   }
 
-  const record = persistSubmission({
+  // Käufer: aus dem Body, falls bekannt – sonst aktiver Käufer (Cookie).
+  const claimedId = typeof body.buyer?.id === 'string' ? body.buyer.id : undefined;
+  const buyer = (claimedId && getBuyer(claimedId)) || (await getActiveBuyer());
+
+  const record = await persistSubmission({
     formId,
     channel,
     status,
     clientReceiptId,
     source: typeof body.source === 'string' ? body.source.slice(0, 200) : undefined,
     data: sanitizeData(body.data),
-    buyer:
-      body.buyer && typeof body.buyer === 'object'
-        ? {
-            id: typeof body.buyer.id === 'string' ? body.buyer.id.slice(0, 64) : undefined,
-            email:
-              typeof body.buyer.email === 'string' ? body.buyer.email.slice(0, 120) : undefined
-          }
-        : undefined,
+    buyer: { id: buyer.id, email: buyer.email },
     submittedAt:
       typeof body.submittedAt === 'string' ? body.submittedAt : new Date().toISOString()
   });
@@ -84,7 +84,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const limit = Math.min(Number(url.searchParams.get('limit') ?? 50) || 50, 200);
   const buyerId = url.searchParams.get('buyerId') ?? undefined;
-  const items = listSubmissions({ limit, buyerId }).map(r => ({
+  const items = (await listSubmissions({ limit, buyerId })).map(r => ({
     formId: r.formId,
     channel: r.channel,
     status: r.status,
@@ -98,6 +98,7 @@ export async function GET(request: Request) {
 }
 
 export async function DELETE() {
-  clearAllSubmissions();
+  if (!isDemoMode()) return NextResponse.json(DEMO_DISABLED_RESPONSE, { status: 403 });
+  await clearAllSubmissions();
   return NextResponse.json({ ok: true });
 }

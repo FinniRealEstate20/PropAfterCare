@@ -72,14 +72,41 @@ export function InteractiveBrokerList({
   const [feed, setFeed] = useState<SubmissionFeedItem[]>([]);
 
   useEffect(() => {
+    // Server-Stand (geräteübergreifend) hat Vorrang vor dem lokalen Cache dieses Browsers.
+    let server: Record<string, Record<string, { status: MilestoneStatus; updatedAt: string }>> = {};
+    let serverSig = '';
+
     function loadAll() {
       const merged: OverrideMap = {};
       for (const b of buyers) {
-        merged[b.id] = loadStatuses(b.id);
+        merged[b.id] = { ...loadStatuses(b.id) };
+        for (const [id, st] of Object.entries(server[b.id] ?? {})) merged[b.id][id] = st.status;
       }
       setOverrides(merged);
     }
     loadAll();
+
+    async function pollServer() {
+      try {
+        const res = await fetch('/api/milestones', { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = (await res.json()) as { states: typeof server };
+        const sig = JSON.stringify(json.states);
+        if (sig === serverSig) return;
+        const first = serverSig === '';
+        server = json.states;
+        serverSig = sig;
+        loadAll();
+        if (!first) {
+          setPulse(true);
+          window.setTimeout(() => setPulse(false), 1200);
+        }
+      } catch {
+        // offline – lokaler Stand bleibt
+      }
+    }
+    void pollServer();
+    const pollId = window.setInterval(pollServer, POLL_INTERVAL_MS);
 
     function onStorage(e: StorageEvent) {
       if (e.key === STORAGE_KEY) {
@@ -89,7 +116,10 @@ export function InteractiveBrokerList({
       }
     }
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.clearInterval(pollId);
+    };
   }, [buyers]);
 
   useEffect(() => {

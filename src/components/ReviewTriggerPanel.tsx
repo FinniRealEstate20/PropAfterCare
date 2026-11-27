@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { loadDoneAt, loadStatuses } from '@/lib/milestoneStore';
-import { hasUsedChat } from '@/lib/chatUsageStore';
 import {
   DEMO_CLOCK_EVENT,
   advanceDays,
@@ -11,11 +9,8 @@ import {
   getOffsetDays,
   resetClock
 } from '@/lib/demoClock';
-import {
-  MOVE_IN_MILESTONE,
-  evaluateReviewTrigger,
-  type TriggerEvaluation
-} from '@/lib/reputation/trigger';
+import { evaluateReviewTrigger, type TriggerEvaluation } from '@/lib/reputation/trigger';
+import { buildTriggerState, type StoredMilestoneState } from '@/lib/reputation/state';
 import type { Buyer } from '@/types';
 import { AlertTriangleIcon, CheckIcon, ClockIcon, MailIcon, XIcon } from './icons';
 
@@ -25,16 +20,19 @@ interface SentRequest {
   to: string;
   subject: string;
   delivery: 'sent' | 'preview' | 'failed';
+  source: 'cockpit' | 'cron';
   error?: string;
   createdAt: string;
 }
 
 interface BuyerState {
   buyer: Buyer;
-  milestones: { id: string; status: Buyer['milestones'][number]['status'] }[];
-  movedInAt: string | null;
-  aiChatUsed: boolean;
   evaluation: TriggerEvaluation;
+}
+
+interface ServerState {
+  states: Record<string, Record<string, StoredMilestoneState>>;
+  chatUsage: Record<string, string>;
 }
 
 interface EmailPreview {
@@ -43,24 +41,11 @@ interface EmailPreview {
   html: string;
 }
 
-function computeStates(buyers: readonly Buyer[]): BuyerState[] {
-  const now = demoNow();
+// Anzeige-Vorschau mit derselben Logik wie der Server (Quelle: Server-Stand).
+function computeStates(buyers: readonly Buyer[], server: ServerState, now: Date): BuyerState[] {
   return buyers.map(buyer => {
-    const overrides = loadStatuses(buyer.id);
-    const doneAt = loadDoneAt(buyer.id);
-    const milestones = buyer.milestones.map(m => ({
-      id: m.id,
-      status: overrides[m.id] ?? m.status
-    }));
-    const movedInAt = doneAt[MOVE_IN_MILESTONE] ?? null;
-    const aiChatUsed = buyer.aiChatUsed || hasUsedChat(buyer.id);
-    return {
-      buyer,
-      milestones,
-      movedInAt,
-      aiChatUsed,
-      evaluation: evaluateReviewTrigger({ milestones, movedInAt, aiChatUsed, now })
-    };
+    const state = buildTriggerState(buyer, server.states[buyer.id] ?? {}, server.chatUsage[buyer.id]);
+    return { buyer, evaluation: evaluateReviewTrigger({ ...state, now }) };
   });
 }
 
@@ -69,21 +54,40 @@ export function ReviewTriggerPanel({ buyers }: { buyers: readonly Buyer[] }) {
   const [states, setStates] = useState<BuyerState[]>([]);
   const [sent, setSent] = useState<Record<string, SentRequest>>({});
   const [mailer, setMailer] = useState<'resend' | 'preview'>('preview');
+  const [demoMode, setDemoMode] = useState(true);
+  const [server, setServer] = useState<ServerState>({ states: {}, chatUsage: {} });
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<EmailPreview | null>(null);
 
+  const loadServer = useCallback(async () => {
+    try {
+      const res = await fetch('/api/milestones', { cache: 'no-store' });
+      if (res.ok) setServer((await res.json()) as ServerState);
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const refresh = useCallback(() => {
-    setStates(computeStates(buyers));
-    setOffset(getOffsetDays());
-  }, [buyers]);
+    setOffset(demoMode ? getOffsetDays() : 0);
+  }, [demoMode]);
+
+  useEffect(() => {
+    setStates(computeStates(buyers, server, demoMode ? demoNow() : new Date()));
+  }, [buyers, server, offset, demoMode]);
 
   const loadSent = useCallback(async () => {
     try {
       const res = await fetch('/api/review-requests', { cache: 'no-store' });
       if (!res.ok) return;
-      const json = (await res.json()) as { items: SentRequest[]; mailer: 'resend' | 'preview' };
+      const json = (await res.json()) as {
+        items: SentRequest[];
+        mailer: 'resend' | 'preview';
+        demoMode: boolean;
+      };
+      setDemoMode(json.demoMode);
       const map: Record<string, SentRequest> = {};
       // Liste ist neueste zuerst → erster Treffer pro Käufer gewinnt.
       for (const item of json.items) {
@@ -99,18 +103,17 @@ export function ReviewTriggerPanel({ buyers }: { buyers: readonly Buyer[] }) {
   useEffect(() => {
     refresh();
     void loadSent();
-    const onStorage = (e: StorageEvent) => {
-      if (e.key?.startsWith('pac:')) refresh();
-    };
-    window.addEventListener('storage', onStorage);
+    void loadServer();
     window.addEventListener(DEMO_CLOCK_EVENT, refresh);
-    const id = window.setInterval(refresh, 30_000);
+    const id = window.setInterval(() => {
+      void loadServer();
+      void loadSent();
+    }, 5_000);
     return () => {
-      window.removeEventListener('storage', onStorage);
       window.removeEventListener(DEMO_CLOCK_EVENT, refresh);
       window.clearInterval(id);
     };
-  }, [refresh, loadSent]);
+  }, [refresh, loadSent, loadServer]);
 
   useEffect(() => {
     if (!preview) return;
@@ -128,10 +131,7 @@ export function ReviewTriggerPanel({ buyers }: { buyers: readonly Buyer[] }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           buyerId: state.buyer.id,
-          milestones: state.milestones,
-          movedInAt: state.movedInAt,
-          aiChatUsed: state.aiChatUsed,
-          simulatedNow: demoNow().toISOString()
+          simulatedNow: demoMode ? demoNow().toISOString() : undefined
         })
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
@@ -158,7 +158,7 @@ export function ReviewTriggerPanel({ buyers }: { buyers: readonly Buyer[] }) {
     setPreview(json.email);
   }
 
-  const simulatedDate = demoNow().toLocaleDateString('de-DE', {
+  const simulatedDate = (demoMode ? demoNow() : new Date()).toLocaleDateString('de-DE', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric'
@@ -170,33 +170,36 @@ export function ReviewTriggerPanel({ buyers }: { buyers: readonly Buyer[] }) {
         <div>
           <h2 className="text-lg font-semibold text-ink">Bewertungs-Trigger je Käufer</h2>
           <p className="text-xs text-ink-muted">
-            Live aus den Käufer-Dashboards berechnet. Die Anfrage geht erst raus, wenn alle drei
-            Bedingungen erfüllt sind – der Server prüft vor dem Versand erneut.
+            Live aus dem Server-Stand der Käufer-Dashboards berechnet. Ein täglicher Cron-Job
+            verschickt die Anfrage automatisch, sobald alle drei Bedingungen erfüllt sind – hier
+            lässt sie sich auch sofort auslösen.
           </p>
         </div>
-        <div className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs ring-1 ring-slate-200">
-          <ClockIcon className="h-3.5 w-3.5 text-ink-muted" />
-          <span className="text-ink-soft">
-            Demo-Datum <span className="font-semibold text-ink">{simulatedDate}</span>
-            {offset > 0 && <span className="text-amber-700"> (+{offset} T)</span>}
-          </span>
-          <button
-            type="button"
-            onClick={() => advanceDays(7)}
-            className="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700 hover:bg-brand-100"
-          >
-            +7 Tage
-          </button>
-          {offset > 0 && (
+        {demoMode && (
+          <div className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs ring-1 ring-slate-200">
+            <ClockIcon className="h-3.5 w-3.5 text-ink-muted" />
+            <span className="text-ink-soft">
+              Demo-Datum <span className="font-semibold text-ink">{simulatedDate}</span>
+              {offset > 0 && <span className="text-amber-700"> (+{offset} T)</span>}
+            </span>
             <button
               type="button"
-              onClick={resetClock}
-              className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-ink-soft hover:bg-slate-200"
+              onClick={() => advanceDays(7)}
+              className="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700 hover:bg-brand-100"
             >
-              Heute
+              +7 Tage
             </button>
-          )}
-        </div>
+            {offset > 0 && (
+              <button
+                type="button"
+                onClick={resetClock}
+                className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-ink-soft hover:bg-slate-200"
+              >
+                Heute
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {mailer === 'preview' && (
@@ -262,7 +265,7 @@ export function ReviewTriggerPanel({ buyers }: { buyers: readonly Buyer[] }) {
                   </ul>
                   {request && (
                     <p className="mt-2 text-xs text-ink-muted">
-                      {request.id} · an {request.to} ·{' '}
+                      {request.id} · {request.source === 'cron' ? 'automatisch' : 'manuell'} · an {request.to} ·{' '}
                       {new Date(request.createdAt).toLocaleString('de-DE')}
                     </p>
                   )}

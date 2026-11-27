@@ -19,7 +19,7 @@ export default async function BrokerReputationPage({
   setRequestLocale(locale);
   const t = await getTranslations('broker');
   // Historie (Mock) + in dieser Sitzung über den Trigger ausgelöste Anfragen.
-  const requestsSent = mockBroker.reviews.requestsSent + listReviewRequests(mockBroker.id).length;
+  const requestsSent = mockBroker.reviews.requestsSent + (await listReviewRequests(mockBroker.id)).length;
   const conversion = Math.round((mockBroker.reviews.total / requestsSent) * 100);
 
   const triggerSteps = t.raw('reputation.triggerSteps') as string[];

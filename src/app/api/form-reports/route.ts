@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getForm } from '@/lib/documents';
 import { getActiveBuyer } from '@/lib/activeBuyer';
 import { mockBroker } from '@/lib/mockData';
+import { isBackofficeRequest } from '@/lib/auth/backoffice';
+import { DEMO_DISABLED_RESPONSE, isDemoMode } from '@/lib/demoMode';
 import {
   REPORT_REASONS,
   clearReports,
@@ -26,12 +28,12 @@ export async function GET(request: Request) {
   const status = STATUSES.includes(statusParam as ReportStatus)
     ? (statusParam as ReportStatus)
     : undefined;
-  const items = listReports({ formId, brokerId, status });
+  const items = await listReports({ formId, brokerId, status });
   return NextResponse.json({
     count: items.length,
     items,
     reasons: REPORT_REASONS,
-    points: brokerId ? confirmedPointsFor(brokerId) : undefined
+    points: brokerId ? await confirmedPointsFor(brokerId) : undefined
   });
 }
 
@@ -52,7 +54,7 @@ export async function POST(request: Request) {
   const reportedBy = body.reportedBy === 'buyer' ? 'buyer' : 'broker';
   const reporterName =
     reportedBy === 'buyer' ? `${(await getActiveBuyer()).name} (Käufer:in)` : mockBroker.name;
-  const { report, duplicate } = createReport({
+  const { report, duplicate } = await createReport({
     formId: body.formId,
     brokerId: mockBroker.id,
     reportedBy,
@@ -65,6 +67,10 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  // Entscheidungen trifft ausschließlich das Backoffice.
+  if (!(await isBackofficeRequest(request))) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
   const body = (await request.json().catch(() => null)) as {
     id?: string;
     decision?: string;
@@ -76,7 +82,7 @@ export async function PATCH(request: Request) {
   if (body.decision !== 'confirmed' && body.decision !== 'rejected') {
     return NextResponse.json({ error: 'invalid_decision' }, { status: 400 });
   }
-  const report = resolveReport(
+  const report = await resolveReport(
     body.id,
     body.decision,
     typeof body.note === 'string' ? body.note.trim().slice(0, 500) : undefined
@@ -86,6 +92,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE() {
-  clearReports();
+  if (!isDemoMode()) return NextResponse.json(DEMO_DISABLED_RESPONSE, { status: 403 });
+  await clearReports();
   return NextResponse.json({ ok: true });
 }

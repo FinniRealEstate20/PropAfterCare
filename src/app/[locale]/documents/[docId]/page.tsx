@@ -40,7 +40,7 @@ export default async function DocumentDetailPage({
   const buyer = await getActiveBuyer();
 
   const fieldKeys = form.prefillCopyFields ?? ['name', 'newAddress'];
-  const underReview = form.status === 'under_review' || formsUnderReview().has(form.id);
+  const underReview = form.status === 'under_review' || (await formsUnderReview()).has(form.id);
 
   return (
     <main className="min-h-screen bg-slate-50">

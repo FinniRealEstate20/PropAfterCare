@@ -28,7 +28,7 @@ export default async function BrokerCuratorsPage({
   const td = await getTranslations('documents');
 
   // Live: Mock-Startwert + im Backoffice bestätigte Meldungen dieses Quartals.
-  const livePoints = confirmedPointsFor(mockBroker.id);
+  const livePoints = await confirmedPointsFor(mockBroker.id);
   const quarterPoints = mockBroker.curatorPoints.currentQuarter + livePoints;
   const totalConfirmed = mockBroker.curatorPoints.totalConfirmed + livePoints;
   const leaderboard = topCurators
