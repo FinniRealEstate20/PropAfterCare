@@ -84,6 +84,9 @@ npm run report:pdf -- docs/bot-reports/JJJJ-MM-TT.md docs/bot-reports/JJJJ-MM-TT
 - Commit und Push nach `claude/fix-bot`.
 - Gibt es noch keinen offenen Pull Request von `claude/fix-bot` in den Basis-Branch: einen anlegen. Titel: „Fix-Bot: Fehlerbehebungen und Verbesserungsberichte“. Sonst den bestehenden PR mit einem Kommentar zum neuen Bericht ergänzen.
 - **Niemals mergen, nie force-pushen**, nie auf einen anderen Branch als `claude/fix-bot` pushen.
+- Stehen keine GitHub-Tools (`mcp__github__*`) zur Verfügung, keinen PR anlegen. Stattdessen nur pushen und in der Abschlussnachricht den Vergleichs-Link nennen:
+  `https://github.com/FinniRealEstate20/PropAfterCare/compare/<basis>...claude/fix-bot`
+- Schlägt sogar der Push fehl, den Bericht im Abschluss trotzdem zusammenfassen und den Grund nennen.
 - Abschlussnachricht der Session (wird als Benachrichtigung zugestellt), max. 5 Zeilen: Ampel, behobene Fehler, Top-3-Vorschläge, Link zum PR.
 
 ### 7. Wenn etwas nicht geht
