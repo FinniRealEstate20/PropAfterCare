@@ -51,15 +51,41 @@
     },
     "founder": {
       "kicker": "Founder Story",
-      "eyebrow": "Founder",
-      "overlayLine1": "POST-",
-      "overlayLine2": "CLOSING",
-      "overlayLine3": "GAP",
-      "bio": "Finn L. Wenzel, Founder",
-      "headline": "Ich kenne den Gap aus beiden Perspektiven.",
-      "body": "Ich komme selbst aus der Immobilienbranche – und habe gesehen, wie viel zwischen Notartermin und Einzug verloren geht. Käufer fühlen sich nach der Unterschrift allein gelassen. Makler verlieren genau in diesem Moment ihren wichtigsten Touchpoint – und damit Bewertungen, Empfehlungen und Folgegeschäft.",
-      "bodyEmphasis": "PropAfterCare schließt genau diese Lücke – automatisch, in deinem Branding, ohne dass du noch einen Anruf machen musst.",
-      "signoff": "Finn L. Wenzel · Founder, PropAfterCare"
+      "swipeHint": "Wischen oder Pfeile nutzen",
+      "prev": "Vorherige Person",
+      "next": "Nächste Person",
+      "people": [
+        {
+          "id": "finn",
+          "photo": "/founder.jpg",
+          "eyebrow": "Founder",
+          "overlay": [
+            "POST-",
+            "CLOSING",
+            "GAP"
+          ],
+          "bio": "Finn L. Wenzel, Founder",
+          "headline": "Ich kenne den Gap aus beiden Perspektiven.",
+          "body": "Ich komme selbst aus der Immobilienbranche – und habe gesehen, wie viel zwischen Notartermin und Einzug verloren geht. Käufer fühlen sich nach der Unterschrift allein gelassen. Makler verlieren genau in diesem Moment ihren wichtigsten Touchpoint – und damit Bewertungen, Empfehlungen und Folgegeschäft.",
+          "bodyEmphasis": "PropAfterCare schließt genau diese Lücke – automatisch, in deinem Branding, ohne dass du noch einen Anruf machen musst.",
+          "signoff": "Finn L. Wenzel · Founder, PropAfterCare"
+        },
+        {
+          "id": "patrick",
+          "photo": "/cofounder-patrick.jpg",
+          "eyebrow": "Co-Founder",
+          "overlay": [
+            "AFTER-",
+            "SALES",
+            "MATTERS"
+          ],
+          "bio": "Patrick Hagedorn, Co-Founder",
+          "headline": "Das beste Geschäft entsteht nach dem Abschluss.",
+          "body": "Auch ich komme aus der Immobilienbranche – und weiß: Die meisten Mandate entstehen nicht durch Anzeigen, sondern durch Empfehlungen. Doch gerade in den Wochen nach dem Notartermin, wenn Käufer Fragen zu Grundsteuer, Ummeldung oder Versicherungen haben, ist der Makler meist schon beim nächsten Objekt. Das Vertrauen, das über Monate aufgebaut wurde, verpufft, bevor es sich auszahlen kann.",
+          "bodyEmphasis": "Mit PropAfterCare bleibst du der Makler, der auch nach der Übergabe noch da war – und aus einem abgeschlossenen Deal wird der Startpunkt für das nächste Mandat.",
+          "signoff": "Patrick Hagedorn · Co-Founder, PropAfterCare"
+        }
+      ]
     },
     "pricing": {
       "chip": "Pilot-Phase",

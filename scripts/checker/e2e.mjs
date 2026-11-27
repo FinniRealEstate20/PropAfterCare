@@ -24,6 +24,21 @@ export async function runE2E({ base, screenshotDir }) {
     const progress = async () =>
       (await broker.locator('article', { hasText: 'Julia' }).first().innerText()).match(/(\d+)\/(\d+) erledigt/)?.[1];
 
+    await check('E2E: Gründer-Karussell (Pfeil + Punkte)', async () => {
+      await buyer.goto(base + '/de');
+      await buyer.locator('#founder').scrollIntoViewIfNeeded();
+      const activeName = () =>
+        buyer.evaluate(() => document.querySelector('#founder article[aria-hidden="false"]')?.getAttribute('aria-label') ?? '');
+      if (!/Wenzel/.test(await activeName())) throw new Error(`Start-Folie: ${await activeName()}`);
+      await buyer.getByRole('button', { name: 'Nächste Person' }).click();
+      await buyer.waitForTimeout(600);
+      if (!/Hagedorn/.test(await activeName())) throw new Error(`Nach „weiter“: ${await activeName()}`);
+      await buyer.getByRole('tab', { name: /Wenzel/ }).click();
+      await buyer.waitForTimeout(600);
+      if (!/Wenzel/.test(await activeName())) throw new Error(`Nach Punkt-Klick: ${await activeName()}`);
+      return 'Finn → Patrick → Finn';
+    });
+
     await check('E2E: Cockpit-Live-Sync zwischen zwei Geräten', async () => {
       await broker.goto(base + '/de/broker');
       await broker.waitForTimeout(1500);
