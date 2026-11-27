@@ -1,6 +1,9 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { formCatalog } from '@/lib/documents';
+import { BACKOFFICE_COOKIE, verifySessionToken } from '@/lib/auth/backoffice';
 import { Logo } from '@/components/Logo';
 import { BackofficeLogout, CurationBackoffice } from '@/components/CurationBackoffice';
 
@@ -13,6 +16,12 @@ export default async function CurationBackofficePage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // Schutz in der Tiefe: nicht allein auf die Middleware verlassen
+  // (vgl. CVE-2025-29927, Middleware-Bypass in Next.js < 14.2.25).
+  const session = (await cookies()).get(BACKOFFICE_COOKIE)?.value;
+  if (!(await verifySessionToken(session))) {
+    redirect(`/${locale}/admin/login?next=${encodeURIComponent(`/${locale}/admin/curation`)}`);
+  }
   const td = await getTranslations('documents');
   const formNames = Object.fromEntries(
     formCatalog.map(f => [f.id, td(`items.${f.id}.name`)])
