@@ -1,6 +1,6 @@
 # PropAfterCare – Wo wir stehen
 
-> **Stand:** 27. November 2026 · Branch `claude/elegant-dirac-hsnhvv` · Commit `e4ac2aa`
+> **Stand:** 27. November 2026 · Branch `claude/elegant-dirac-hsnhvv`
 > **Für wen:** Gründer, Pilotmakler, Partner und Investoren. Ohne Programmierkenntnisse lesbar.
 > **Technisches Gegenstück:** [`claude-analysis-context.md`](./claude-analysis-context.md)
 
@@ -18,13 +18,14 @@ PropAfterCare ist ein **Geschenk des Maklers an seine Käufer**. Nach dem Notart
 | Was der Makler sieht | **Fertig und vorführbar** – Kundenübersicht live, Bewertungs-Cockpit, Mitkuratoren-Programm |
 | Bewertungs-Maschine | **Funktioniert** – verschickt die Bewertungsanfrage automatisch, sobald die Bedingungen erfüllt sind |
 | Daten speichern | **Funktioniert** – Daten bleiben erhalten, wahlweise in einer Datei oder in einer echten Datenbank |
+| Qualitätssicherung | **Zwei Bots wachen über das System** – einer prüft laufend alles, einer behebt Fehler und schlägt Verbesserungen vor |
 | Echte Anmeldung für Käufer und Makler | **Fehlt noch** – der wichtigste offene Punkt vor einem echten Pilot |
 
 **Kurz gesagt:** Für Vorführungen ist das Produkt reif. Für einen Pilot mit echten Käufern fehlen vor allem eine **echte Anmeldung**, ein paar **Zugangsdaten** (Datenbank, E-Mail) und eine **Datenschutz-Prüfung**.
 
 ---
 
-## 2. Was in den letzten zwei Arbeitsschritten dazugekommen ist
+## 2. Was in den letzten drei Arbeitsschritten dazugekommen ist
 
 ### Schritt 1 – Die zwei Kernversprechen sind jetzt echt
 1. **Bewertungs-Maschine.** Bisher stand nur auf einer Folie, wie sie funktioniert. Jetzt prüft die App bei jedem Käufer drei Bedingungen:
@@ -41,6 +42,30 @@ PropAfterCare ist ein **Geschenk des Maklers an seine Käufer**. Nach dem Notart
 3. **Die Bewertungs-Maschine läuft von selbst.** Ein täglicher Durchlauf (jeden Morgen) prüft alle Käufer und verschickt fällige Anfragen. Pro Käufer geht **höchstens eine** Anfrage raus.
 4. **Nebeneffekt: Der Live-Abgleich funktioniert jetzt wirklich.** Hakt ein Käufer auf seinem Handy etwas ab, sieht der Makler das im Cockpit auf seinem eigenen Rechner. Vorher klappte das nur in zwei Fenstern desselben Browsers.
 5. **Schutz vor versehentlichem Löschen.** Der „Demo-Reset“-Knopf löscht nur noch im Demo-Modus. Sobald eine echte Datenbank angeschlossen ist, ist er wirkungslos.
+
+### Schritt 3 – Zwei Bots, die das System bewachen
+
+**Prüf-Bot – „der Kontrolleur“.** Er prüft das komplette System, ohne dass jemand daneben sitzen muss. Ein Durchlauf dauert etwa eine Minute und umfasst **41 Einzelprüfungen**:
+- Ist der Code sauber und fehlerfrei übersetzbar?
+- Stimmen die Rechenregeln? 18 gezielte Tests, z. B. „geht die Bewertungs-E-Mail wirklich erst nach genau 7 Tagen raus?“
+- Funktionieren alle Seiten und Schnittstellen, mit Datei-Speicher **und** mit echter Datenbank?
+- Überlebt alles einen Neustart?
+- Ein simulierter Nutzer klickt im echten Browser die komplette Demo durch, auf zwei „Geräten“ gleichzeitig.
+- Sind Sicherheitslücken in verwendeten Software-Bausteinen bekannt?
+
+Er läuft auf GitHub automatisch bei jeder Änderung und alle 6 Stunden. Findet er Fehler, legt er auf GitHub eine Aufgabe (Issue) an.
+
+**Fix-Bot – „der Handwerker“.** Eine KI-Sitzung (Claude), die **jeden Tag** startet:
+1. Sie lässt den Prüf-Bot laufen.
+2. Sie behebt gefundene Fehler an der Ursache. Prüfungen abschwächen ist ihr ausdrücklich verboten.
+3. Sie analysiert das System auf Verbesserungsmöglichkeiten.
+4. Sie schreibt einen **Bericht als PDF** mit priorisierten Vorschlägen.
+
+Ihre Änderungen landen in einem eigenen Bereich (Branch `claude/fix-bot`) als **Vorschlag zur Übernahme (Pull Request)**. Übernommen wird nichts automatisch – **du entscheidest**.
+
+**Erster echter Fund gleich beim ersten Lauf:** Der Prüf-Bot hat eine **kritische Sicherheitslücke** in der verwendeten Version des Web-Frameworks (Next.js) gemeldet. Wir haben nachgestellt, dass sich damit die Backoffice-Seite **ohne Passwort öffnen ließ**. Entscheidungen waren trotzdem geschützt, weil die Schnittstelle selbst prüft.
+- Behoben durch ein Sicherheitsupdate plus eine zweite, unabhängige Passwortprüfung direkt auf der Seite.
+- Der Angriff ist jetzt eine feste Prüfung im Prüf-Bot und kann nicht unbemerkt zurückkommen.
 
 ---
 
@@ -60,6 +85,8 @@ PropAfterCare ist ein **Geschenk des Maklers an seine Käufer**. Nach dem Notart
 | Bewertungs-Kennzahlen (18 Bewertungen, Ø 4,9) | 🟡 | **Beispielzahlen.** Nur „Anfragen gesendet“ zählt echt mit |
 | Mitkuratoren-Programm und Backoffice | 🟢 | Melden → prüfen → Punkte, passwortgeschützt |
 | Daten speichern | 🟢 | Datei oder Datenbank, beides getestet |
+| Automatische Qualitätsprüfung | 🟢 | Prüf-Bot (41 Prüfungen) auf GitHub und lokal; Fix-Bot täglich |
+| Software-Aktualität | 🟡 | Kritische Lücke behoben. Einige weniger schwere Lücken (Überlastungs-Angriffe) sind nur mit dem großen Versionssprung auf Next.js 15/16 zu schließen – eingeplant |
 | **Anmeldung für Käufer und Makler** | 🔴 | Gibt es noch nicht. Wer Käufer ist, wählt in der Demo ein Auswahlfeld |
 | Mehrere Makler / echte Kundendaten | 🔴 | Aktuell 1 Beispiel-Makler und 3 Beispiel-Käufer |
 | Willkommens- und Erinnerungs-E-Mails | 🔴 | Nur die Bewertungs-E-Mail ist gebaut |
@@ -84,10 +111,11 @@ PropAfterCare ist ein **Geschenk des Maklers an seine Käufer**. Nach dem Notart
 ### 4.2 Was ich als Nächstes bauen sollte (Reihenfolge)
 
 1. **Anmeldung per E-Mail-Link** für Käufer und Makler (braucht #1). Damit kann niemand mehr fremde Daten sehen oder ändern. Das ist **der wichtigste Baustein**.
-2. **Echte Käufer und Makler aus der Datenbank** statt Beispieldaten, plus ein einfaches Formular, mit dem der Makler einen neuen Käufer anlegt.
-3. **Willkommens- und Erinnerungs-E-Mails** (Konzept: 2–3 Erinnerungen pro Woche bei kritischen Fristen).
-4. **Echte Bewertungs-Kennzahlen** statt Beispielzahlen.
-5. Danach: Original-Behördenformulare automatisch ausfüllen, CRM-Anbindung, weitere Sprachen.
+2. **Umstieg auf Next.js 15/16**, um die restlichen Framework-Lücken zu schließen. Der Prüf-Bot sichert den Umstieg ab.
+3. **Echte Käufer und Makler aus der Datenbank** statt Beispieldaten, plus ein einfaches Formular, mit dem der Makler einen neuen Käufer anlegt.
+4. **Willkommens- und Erinnerungs-E-Mails** (Konzept: 2–3 Erinnerungen pro Woche bei kritischen Fristen).
+5. **Echte Bewertungs-Kennzahlen** statt Beispielzahlen.
+6. Danach: Original-Behördenformulare automatisch ausfüllen, CRM-Anbindung, weitere Sprachen.
 
 ---
 
@@ -99,6 +127,7 @@ PropAfterCare ist ein **Geschenk des Maklers an seine Käufer**. Nach dem Notart
 | Beispielzahlen (18 Bewertungen, 64 % Conversion) könnten in Gesprächen als echte Ergebnisse verstanden werden | Mittel | In Pitches klar als „Beispielrechnung“ kennzeichnen |
 | Bewertungs-E-Mails landen im Spam | Mittel | Eigene Absender-Domain mit korrekten DNS-Einträgen (Punkt 4.1.2) |
 | Formularangaben veralten (Gebühren, Links) | Mittel | Das Mitkuratoren-Programm ist genau dafür gebaut und läuft jetzt |
+| Bekannte Lücken in der Framework-Version (Next.js 14) – vor allem Überlastungs-Angriffe | Mittel | Kritische Lücke geschlossen. Umstieg auf Next.js 15/16 als nächster Technik-Schritt. Der Prüf-Bot meldet neue Lücken automatisch |
 | Datenschutz (IBAN, Steuer-ID, externe Dienste wie OpenStreetMap und Bilddienste) | Hoch für den Live-Betrieb | Prüfung vor dem Pilot (Punkt 4.1.5). IBAN und Steuer-ID liegen derzeit nur im Browser des Käufers |
 | Der KI-Assistent gibt eine falsche Auskunft | Mittel | Schutzregeln sind eingebaut (keine Rechts- oder Steuerberatung). Eine systematische Prüfung der Antworten steht noch aus |
 
@@ -117,11 +146,12 @@ PropAfterCare ist ein **Geschenk des Maklers an seine Käufer**. Nach dem Notart
 
 ## 7. Zahlen zum Projekt
 
-- 14 Seiten, 10 Schnittstellen (APIs), rund 8.500 Zeilen Code
+- 14 Seiten, 10 Schnittstellen (APIs), rund 9.000 Zeilen Code
 - 17 Formulare und 13 Aufgaben für Paderborn
 - Datenbank-Schema: 7 Tabellen mit Zugriffsregeln, getestet auf PostgreSQL 16
 - Qualitätsprüfungen (Code-Prüfung, Typprüfung, Produktions-Build) laufen ohne Fehler
-- Alle neuen Abläufe wurden end-to-end durchgespielt, im Browser und über die Schnittstellen. **Automatische Tests gibt es noch keine.**
+- **41 automatische Prüfungen** (darunter 18 Unit-Tests und eine Browser-Strecke über zwei Geräte), alle bestanden
+- Prüf-Bot auf GitHub: bei jeder Änderung und alle 6 Stunden (geplante Läufe starten, sobald der Branch in den Hauptzweig übernommen ist)
 
 ---
 
@@ -137,3 +167,7 @@ PropAfterCare ist ein **Geschenk des Maklers an seine Käufer**. Nach dem Notart
 | **Supabase** | Anbieter für Datenbank und Anmeldung (EU-Hosting möglich) |
 | **Resend** | Dienst, der E-Mails zuverlässig zustellt |
 | **Demo-Modus** | Vorführ-Einstellung mit Zeitreise und Reset; bei echter Datenbank automatisch aus |
+| **Prüf-Bot** | Automatisches Prüfprogramm, das das ganze System durchtestet |
+| **Fix-Bot** | Tägliche KI-Sitzung, die Fehler behebt und Verbesserungen vorschlägt |
+| **Pull Request** | Ein Änderungsvorschlag, den du ansehen und annehmen oder ablehnen kannst |
+| **Branch** | Ein separater Arbeitsbereich im Code, der den Hauptstand nicht verändert |

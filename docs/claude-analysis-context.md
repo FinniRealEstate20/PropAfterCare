@@ -169,7 +169,8 @@ Browser (Käufer)                 Browser (Makler)              Backoffice (Grü
 | S10 | niedrig | `loadDoneAt` und das lokale `pac:milestone-done-at:v1` sind seit dem Server-Trigger redundant | `milestoneStore.ts:59` | entfernen |
 | S11 | niedrig | Chat-Modell-ID `claude-sonnet-4-6` ist veraltet; aktuelle Familie ist Claude 5 | `api/chat/route.ts:50` | Mit Skill `claude-api` aktuelle ID prüfen und umstellen; Antwortqualität evaluieren |
 | S12 | niedrig | Makler-Foto von Unsplash (externer Abruf, DSGVO; ohne Netz 500er im Image-Optimizer) | `mockData.ts:12` | Lokales Asset unter `public/` |
-| S13 | niedrig | Keine automatisierten Tests; Prüfungen bisher manuell über Skripte (§8) | – | Vitest für `trigger.ts`, `state.ts`, `documentStore.ts`; Playwright-Smoke für die Demo-Strecke |
+| S13 | erledigt | Prüf-Bot + 18 Vitest-Tests + Browser-Strecke (§13) | `scripts/checker/`, `tests/unit/` | Postgres-Store-Unit-Tests ergänzen |
+| S17 | mittel | Next.js 14.2.35: kritische Middleware-Lücke (CVE-2025-29927) geschlossen; verbleibende High/Critical-Advisories (u. a. RSC-DoS, Server Actions) erst in Next ≥ 15 behoben | `package.json` | Major-Upgrade auf Next 15/16 (async `params` ist bereits umgesetzt); next-intl mit anheben |
 | S14 | niedrig | Cron-Secret-Vergleich nicht konstantzeitlich | `cron/review-trigger/route.ts` | `timingSafeEqual` |
 | S15 | Info | Nur Bewertungs-Mail gebaut; Willkommens- und Erinnerungs-Mails (Konzept: 2–3×/Woche bei kritischen Fristen) fehlen | – | `mailer.ts` wiederverwenden; Cron-Erweiterung |
 | S16 | Info | PDFs sind Demo-Quittungen, kein Field-Mapping in Original-Behörden-PDFs | `src/lib/pdf.ts` | pdf-lib AcroForm-Mapping für die Top-3-Formulare |
@@ -285,6 +286,31 @@ Die Testskripte der Session lagen im Scratchpad und sind nicht eingecheckt. → 
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | für Auth (noch nicht genutzt) | `src/lib/supabase.ts` vorbereitet |
 
 ---
+
+## 13. Bots (Prüf-Bot und Fix-Bot)
+
+| | Prüf-Bot | Fix-Bot |
+|---|---|---|
+| Art | deterministisches Skript | geplante Claude-Session (täglich, neue Session pro Lauf) |
+| Einstieg | `npm run check` (`scripts/checker/run.mjs`) | Anweisung `docs/bots/fix-bot.md` |
+| Läuft | lokal; GitHub Actions bei Push, PR, alle 6 h (`.github/workflows/checker.yml`, geplant nur auf dem Standard-Branch) | täglich, Branch `claude/fix-bot`, ein rollierender PR |
+| Ausgabe | `reports/checker/latest.{json,md}`, `history.jsonl`, Screenshots; Issue mit Label `pruef-bot` bei Fehlschlag im geplanten Lauf | Commits mit Fixes, `docs/bot-reports/JJJJ-MM-TT.{md,pdf}`, PR-Kommentar |
+| Grenzen | – | Darf nie Checks abschwächen, nie mergen oder force-pushen, keine Major-Upgrades, keine alten Migrationen editieren |
+
+Prüf-Bot-Stufen:
+1. Lint
+2. Typen
+3. Vitest (`tests/unit/*`)
+4. Build
+5. Statische Warnungen (Modell-ID, externe Assets, `npm audit`)
+6. API-Prüfungen (`api-checks.mjs`, 17 Checks) je Store; Postgres nur mit `CHECKER_DATABASE_URL` – **die DB wird geleert!**
+7. Browser-Strecke (`e2e.mjs`, 5 Checks, zwei Kontexte)
+
+Server-Start über `scripts/checker/server.mjs` als eigene Prozessgruppe, löst die `next-server`-Waisen-Falle aus §8.
+
+**Neue Prüfung hinzufügen:** in `api-checks.mjs` per `check(name, fn)` – `fn` wirft bei Fehler. Regressionsprüfung für jeden behobenen Fehler ist Pflicht (Fix-Bot-Regel).
+
+PDF-Erzeugung: `npm run report:pdf -- <md> <pdf>` (`scripts/report-pdf.mjs`, marked + Chromium).
 
 ## 12. Commit-Historie dieser Ausbaustufe
 
