@@ -1,7 +1,7 @@
 # Hand-off Briefing PropAfterCare
 
 > **Zweck dieser Datei:** Lückenloser Einstieg für eine neue Claude-Code-Session. Alles was du brauchst, um den Code-Stand, die Architektur und alle Workflows in 10 Minuten zu verstehen.
-> **Datum:** Juni 2026 · **Stand:** Commit `60dc90e` auf Branch `claude/propaftercare-mvp-MVJBG`
+> **Datum:** Juni 2026 · **Stand:** Smart-Pre-Fill auf Branch `claude/propaftercare-mvp-MVJBG`
 
 ---
 
@@ -111,6 +111,10 @@ Alle Routen liegen unter `[locale]`; Middleware (`src/middleware.ts`) redirected
 | `/api/active-buyer` | POST | Setzt Cookie `pac-active-buyer` (30 Tage). Validiert gegen `mockBuyers`. |
 | `/api/lookup/address` | GET | Nominatim-Proxy (OpenStreetMap) für Adress-Autocomplete. Timeout 3.5 s, fällt sonst auf Mock zurück. Caching 30 s. |
 | `/api/lookup/place` | GET | OpenPLZ-Proxy für PLZ/Ort-Lookup. Caching 60 s. |
+| `/api/recipes/token` | POST | Erzeugt 15-Min-HMAC-Token aus aktivem Buyer-Cookie für das Bookmarklet. Body `{ clientReceiptId }` bindet die Quittung an eine konkrete Submission. |
+| `/api/recipes/match` | GET | Liefert `PortalRecipe` + zugehörigen Profile-Snapshot + `clientReceiptId` gegen Token. CORS offen (Bookmarklet ruft cross-origin). |
+| `/api/submissions/fill-receipt` | POST | Bookmarklet hängt nach dem Fill eine `FillAuditEntry[]`-Liste + Summary an die Submission. Sensible Felder (IBAN, Steuer-ID) werden serverseitig auf `head ••• tail` maskiert. CORS offen. |
+| `/api/portal-mapper` | POST | Anthropic-`claude-haiku-4-5` schlägt CSS-Selektor für ein DOM-Snippet vor (Fallback, wenn Recipe-Selektoren scheitern). Rate-Limit 5/min/Buyer, Snippet-Cap 8 KB. |
 
 **Wichtig:** Alle API-Routen sind `runtime: 'nodejs'`, `dynamic: 'force-dynamic'`.
 
@@ -259,6 +263,34 @@ FormEntry      { id, category, sourceType, officialSource, status,
 ### Workflow 7 – Reputations-Trigger (KONZEPT, nicht implementiert)
 Bedingungen alle drei: Eingezogen ≥ 7 Tage · ≥ 5 Milestones done · `aiChatUsed=true`. Aktuell nur als Doku, kein Cron-Job/Trigger.
 
+### Workflow 8 – Smart Pre-Fill (Bookmarklet + KI-Selektor-Mapper)
+Ziel: Behörden- und Versorger-Portale automatisch mit Profildaten ausfüllen, ohne §5 RDG/StBerG zu berühren. Kunde drückt selbst Absenden.
+
+1. Käufer öffnet `/de/documents/wohnsitz-paderborn` → `external_link`-Branch zeigt einen Hero. State teilt sich in zwei: **(a)** wenn `pac:smart-fill:setup-done` im localStorage gesetzt ist → grüne **"Auto-Fill bereit"**-Karte mit großem CTA *"Jetzt ausfüllen lassen →"* und Aufklapp *"Wie genau läuft das ab?"*. **(b)** wenn Flag fehlt → blaue **"Auto-Fill für dieses Formular"**-Karte mit primärem CTA *"In 30 Sekunden einrichten →"* (führt zu `/bookmarklet-installer.html`) plus sekundärem *"Lieber manuell zum Portal"* und kleinem Escape-Hatch-Link *"Bereits eingerichtet? Hier markieren"* (setzt das Flag direkt). Die `DocumentItem`-Tiles in `/de/documents` tragen zusätzlich eine ⚡-Pille *"Auto-Fill bereit"* (grün) oder *"Auto-Fill nach Setup"* (blau).
+2. Setup einmalig: Käufer öffnet `/bookmarklet-installer.html` → 3-Schritt-Wizard mit Browser-Detection (Mac/Chrome/Firefox-Tastenkombi auto-gewählt), animierter Drag-Target, Demo-Test-Lauf gegen `/test-fixtures/mein-digiport.html` und Bestätigungs-Button. Setup-Status-Flag `pac:smart-fill:setup-done` landet im `localStorage` (Origin der App). Der Installer lädt `public/bookmarklet.js` und encoded das JS als `javascript:`-URI mit `__PAC_API_BASE__` = `location.origin`.
+3. Käufer klickt "Smart Pre-Fill aktivieren" → `recordSubmission` legt erst die `clientReceiptId` an, dann `POST /api/recipes/token { clientReceiptId }` erzeugt HMAC-SHA256-Token (15 Min TTL, signed mit `RECIPE_TOKEN_SECRET`), das beides im Payload trägt. Das Portal wird in neuem Tab geöffnet, Token im URL-Fragment (`#pac-token=…`).
+4. Im Portal: Klick auf Bookmark → Bookmarklet liest Token aus Hash (cached in `localStorage`), ruft `GET /api/recipes/match?host=<location.hostname>&token=…` → kriegt `PortalRecipe` + `profile`-Snapshot + `clientReceiptId`.
+5. Bookmarklet iteriert `recipe.fields`, sucht für jedes Feld den ersten passenden CSS-Selektor (`document.querySelector`), setzt `input.value` via native Setter + dispatch `input`+`change` (React-/Vue-kompatibel). **Submit-Buttons werden NIE getriggert** (Allowlist `INPUT|SELECT|TEXTAREA`).
+6. Wenn ein Selektor fehlschlägt: Bookmarklet sendet ein 8-KB-Snippet des umgebenden DOM an `POST /api/portal-mapper`. Claude Haiku schlägt einen Selektor vor, Bookmarklet wendet ihn sofort an. Vorschlag landet in `globalThis.__pacRecipeProposals` (Mitkurations-Queue, GET-Endpunkt verfügbar).
+7. **Live-Sidepanel** (`renderSidepanel`) erscheint rechts: zeigt jeden Eintrag mit Label, Wert (IBAN/Steuer-ID maskiert), Selektor, Quelle (Recipe / KI / Manuell). Klick auf Zeile scrollt zum echten Portal-Feld und blinkt 2 Sek grün (`flashOutline`). `highlightSubmitButton` legt einen pulsierenden grünen Ring um den Absenden-Knopf — Käufer drückt selbst.
+8. Direkt danach POSTet das Bookmarklet `fillAudit` + `summary` an `/api/submissions/fill-receipt` (per Token authentifiziert). Server-Side `sanitizeFillAudit` clipt Längen, `redactValue` maskiert sensible Felder, `attachFillReceipt` hängt sie an die existierende Submission. Sidepanel-Footer bestätigt "Quittung gespeichert ✓".
+9. Zurück in PropAfterCare: Submission steht auf `submitted` (über `recordSubmission` beim Token-Klick). Käufer öffnet `/de/my-forms` → `fetchServerSubmissions` zieht die Quittung in den localStorage; pro Submission gibt's einen `<details>`-Aufklapp **Smart-Fill-Quittung ansehen** mit Tabelle Feld/Wert/Quelle. PDF (`buildSubmissionPdf`) druckt eine zusätzliche Sektion mit allen Audit-Einträgen. Käufer drückt "Als erledigt markieren" → `confirmed`.
+
+**ELSTER/Grundsteuer explizit ausgeschlossen** (`SMART_FILL_EXCLUDED`): Banner zeigt stattdessen "Hier brauchst du deinen Steuerberater" mit Verweis ans Partnernetzwerk. §5 StBerG ist eindeutig.
+
+**Aktuelles Recipe-Inventar (`src/lib/portalRecipes.ts`, 9 Stück):** wohnsitz-paderborn (mein-digiport.de), kfz-paderborn (paderborn.kfz-zulassung-nw.de), strom-westfalenweser (westfalenweser.com), gas (westfalenweser.com/gas — path-spezifisch), internet (verivox.de/dsl), gez (rundfunkbeitrag.de), post (deutschepost.de/nachsendeservice), hausrat (check24.de/hausratversicherung), vermieterhaftpflicht (check24.de/vermieter-haftpflicht). Erweiterung über den Mitkurations-Loop (Briefing v1.1 §5.6). `findRecipeForHost()` priorisiert Recipes mit `matchPath` vor solchen ohne — so kann ein Portal mehrere Recipes je nach Unterpfad bedienen (z.B. Westfalen Weser für Strom UND Gas).
+
+**Mitkurations-UI im Cockpit (`/de/broker/curators`):** Der `RecipeProposalsCard` zeigt alle KI-Vorschläge aus dem Mapper. Filter „Neu" vs. „Alle", Auto-Refresh alle 12 Sekunden gegen `GET /api/portal-mapper`. Pro Vorschlag: Doc-ID-Tag, Feld-Label, vorgeschlagener Selektor, vorher erfolglose Selektoren, Zeitstempel. Buttons „Übernehmen" / „Verwerfen" rufen `PATCH /api/portal-mapper` mit `{id, status}`. Übernommene Vorschläge zählen für das 3/6/9-Mitkurations-Punktesystem.
+
+**Stolpersteine:**
+- CSP `script-src 'self'` blockiert `javascript:`-URIs auf manchen Portalen → Recipe-Flag `requiresExtensionFallback` und Fallback auf Copy-Box.
+- Mobile Browser: keine Bookmark-Leiste → Smart-Fill als "Desktop-Empfehlung" gelabelt.
+- Recipe-Drift: monatlicher Synthetic-Health-Check geplant (nicht in diesem PR).
+- Token-Ablauf: Bookmarklet zeigt "Token abgelaufen — zurück zur App".
+- Submit-Heuristik (`findSubmitButton`): trifft `button[type=submit]` direkt, sonst Text-Match auf "Absenden|Senden|Übermitteln|Anmelden|Speichern|Weiter". Mehrstufige Wizards ohne klassischen Submit → Sidepanel-Footer fällt auf "drück den Knopf selbst — meistens unten" zurück.
+- **Falsche Landingpage** (Recipe matched Host, aber kein Eingabe-Formular im DOM): Sidepanel rendert oben einen Hilfetext "Wir haben kein Eingabe-Formular auf dieser Seite gefunden — such nach 'Online anmelden', 'Tarif wählen' oder 'Umzug melden'". Verhindert User-Confusion auf Marketing-Startseiten. Die Westfalen-Weser-`externalUrl` zeigt jetzt direkt auf `/privatkunden/` statt der Marketing-Root, damit der User schon im richtigen Bereich startet. **TODO:** Tiefenlink bei Westfalen-Weser-Live-Site verifizieren — wir landen aktuell auf der Privatkunden-Übersicht, nicht direkt im Anmelde-Formular.
+- **Privacy:** Audit-Werte landen ausschließlich beim Käufer (`/de/my-forms` + PDF). Makler-Cockpit sieht weiterhin nur Status, nicht die ausgefüllten Werte. Server-Store hält die Werte in-memory; bei Phase-2-Migration auf Supabase müssen `fillAudit.value`-Spalten verschlüsselt gespeichert werden (kein Klartext-IBAN in Postgres).
+
 ---
 
 ## 9. Was fehlt (Backend-Lücken)
@@ -274,7 +306,10 @@ Bedingungen alle drei: Eingezogen ≥ 7 Tage · ≥ 5 Milestones done · `aiChat
 | Mitkurations-Workflow | UI-Hooks existieren, Persist fehlt |
 | Echte PDF-Spiegelung der Kommunal-Formulare | Aktuell nur Receipts-PDF (kein Field-Mapping in Original-PDFs) |
 | E-Mail-Versand (Welcome, Reminder, Review-Request) | Kein Mailer eingebunden |
-| Mehrsprachigkeit | i18n-Layer steht, nur `de.json` befüllt (411 Zeilen) |
+| Mehrsprachigkeit | i18n-Layer steht, nur `de.json` befüllt |
+| Smart-Fill: Browser-Extension (Chrome Web Store) | Bookmarklet ist Phase 1; Extension Phase 2 (Q4 2026) für CSP-blockierte Portale |
+| Smart-Fill: Recipe-Health-Check-Cron | Monatlicher synthetischer Test pro Recipe noch nicht implementiert |
+| Smart-Fill: Punkte-Vergabe bei Übernahme | Beim PATCH `status=accepted` zählt der Mitkurator-Punkt heute nur als UI-Hinweis; echte Punktezuweisung an `mockBroker.curatorPoints` fehlt |
 
 ---
 

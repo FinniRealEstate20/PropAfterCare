@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/data-delete",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/review-trigger",
+      "schedule": "17 9 * * *"
+    }
+  ]
+}

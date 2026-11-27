@@ -10,7 +10,8 @@
       "eyebrow": "Pilotmarkt Paderborn · Sommer 2026",
       "title": "Aus jedem Notartermin werden vier Google-Bewertungen.",
       "subtitle": "PropAfterCare betreut deine Käufer automatisch von der Unterschrift bis zum Einzug. Du sammelst Bewertungen, Empfehlungen und Folgegeschäft – ohne einen einzigen Anruf zu machen.",
-      "ctaSecondary": "Live-Demo ansehen",
+      "ctaPrimary": "Live-Demo selbst durchspielen",
+      "ctaSecondary": "Demo nur ansehen",
       "trust": "Paderborn-spezifisch · DSGVO-konform · EU-Hosting"
     },
     "pitch": {
@@ -45,21 +46,49 @@
       ]
     },
     "demo": {
-      "title": "Live-Demo: So meldet ein Käufer den Wohnsitz in Paderborn an",
-      "subtitle": "Das stärkste Verkaufsargument – in 60 Sekunden.",
-      "cta": "Demo öffnen"
+      "title": "Live-Demo: Was deine Käufer nach dem Notartermin sehen",
+      "subtitle": "Drei Werkzeuge, eine Ansicht – wähle eines, um es selbst auszuprobieren.",
+      "cta": "Demo öffnen",
+      "liveCta": "Mit eigenen Daten durchspielen",
+      "liveSubtitle": "Dauert 30 Sekunden – keine Anmeldung, alles bleibt im Browser-Cookie."
     },
     "founder": {
       "kicker": "Founder Story",
-      "eyebrow": "Founder",
-      "overlayLine1": "POST-",
-      "overlayLine2": "CLOSING",
-      "overlayLine3": "GAP",
-      "bio": "Finn L. Wenzel, Founder",
-      "headline": "Ich kenne den Gap aus beiden Perspektiven.",
-      "body": "Ich komme selbst aus der Immobilienbranche – und habe gesehen, wie viel zwischen Notartermin und Einzug verloren geht. Käufer fühlen sich nach der Unterschrift allein gelassen. Makler verlieren genau in diesem Moment ihren wichtigsten Touchpoint – und damit Bewertungen, Empfehlungen und Folgegeschäft.",
-      "bodyEmphasis": "PropAfterCare schließt genau diese Lücke – automatisch, in deinem Branding, ohne dass du noch einen Anruf machen musst.",
-      "signoff": "Finn L. Wenzel · Founder, PropAfterCare"
+      "swipeHint": "Wischen oder Pfeile nutzen",
+      "prev": "Vorherige Person",
+      "next": "Nächste Person",
+      "people": [
+        {
+          "id": "finn",
+          "photo": "/founder.jpg",
+          "eyebrow": "Founder",
+          "overlay": [
+            "POST-",
+            "CLOSING",
+            "GAP"
+          ],
+          "bio": "Finn L. Wenzel, Founder",
+          "headline": "Ich kenne den Gap aus beiden Perspektiven.",
+          "body": "Ich komme selbst aus der Immobilienbranche – und habe gesehen, wie viel zwischen Notartermin und Einzug verloren geht. Käufer fühlen sich nach der Unterschrift allein gelassen. Makler verlieren genau in diesem Moment ihren wichtigsten Touchpoint – und damit Bewertungen, Empfehlungen und Folgegeschäft.",
+          "bodyEmphasis": "PropAfterCare schließt genau diese Lücke – automatisch, in deinem Branding, ohne dass du noch einen Anruf machen musst.",
+          "signoff": "Finn L. Wenzel · Founder, PropAfterCare"
+        },
+        {
+          "id": "patrick",
+          "photo": "/cofounder-patrick.jpg",
+          "eyebrow": "Co-Founder",
+          "overlay": [
+            "AFTER-",
+            "SALES",
+            "MATTERS"
+          ],
+          "bio": "Patrick Hagedorn, Co-Founder",
+          "headline": "Das beste Geschäft entsteht nach dem Abschluss.",
+          "body": "Auch ich komme aus der Immobilienbranche – und weiß: Die meisten Mandate entstehen nicht durch Anzeigen, sondern durch Empfehlungen. Doch gerade in den Wochen nach dem Notartermin, wenn Käufer Fragen zu Grundsteuer, Ummeldung oder Versicherungen haben, ist der Makler meist schon beim nächsten Objekt. Das Vertrauen, das über Monate aufgebaut wurde, verpufft, bevor es sich auszahlen kann.",
+          "bodyEmphasis": "Mit PropAfterCare bleibst du der Makler, der auch nach der Übergabe noch da war – und aus einem abgeschlossenen Deal wird der Startpunkt für das nächste Mandat.",
+          "signoff": "Patrick Hagedorn · Co-Founder, PropAfterCare"
+        }
+      ]
     },
     "pricing": {
       "chip": "Pilot-Phase",
@@ -98,8 +127,46 @@
   },
   "onboarding": {
     "title": "Lass uns dich kurz kennenlernen",
-    "subtitle": "Nur das Nötigste. Den Rest fragen wir bei Bedarf später ab.",
+    "subtitle": "Wir fragen einmalig alle wichtigen Daten ab — danach füllen wir Behörden- und Versorger-Formulare automatisch für dich aus.",
+    "stepLabel": "Schritt {current} von {total}",
+    "finish": "Fertig & loslegen",
+    "steps": {
+      "1": {
+        "title": "Wer bist du?",
+        "subtitle": "Die Basis für jeden Behördengang."
+      },
+      "2": {
+        "title": "Deine Adressen",
+        "subtitle": "Alte und neue Anschrift — wichtig für Ummeldung und Nachsendung."
+      },
+      "3": {
+        "title": "Bank & Kaufkontext",
+        "subtitle": "Für Lastschriften und damit wir wissen, ob du selbst einziehst oder vermietest."
+      },
+      "4": {
+        "title": "Optional: Zählerstände",
+        "subtitle": "Wenn du sie schon hast, sparen wir uns später eine Rückfrage.",
+        "skipHint": "Kannst du auch leer lassen — wir fragen später beim Versorger noch mal."
+      }
+    },
     "fields": {
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "birthDate": "Geburtsdatum",
+      "steuerId": "Steuer-Identifikationsnummer",
+      "steuerIdHint": "Findest du auf deinem Steuerbescheid (11 Ziffern).",
+      "newAddressTitle": "Neue Adresse (Einzug)",
+      "oldAddressTitle": "Alte Adresse (Auszug)",
+      "street": "Straße",
+      "houseNumber": "Nr.",
+      "postalCode": "PLZ",
+      "iban": "IBAN",
+      "ibanHint": "Wir nutzen sie nur für Formulare — keine Abbuchungen durch uns.",
+      "meterElectricity": "Stromzählerstand",
+      "meterGas": "Gaszählerstand",
+      "meterPlaceholder": "z.B. 12345",
       "propertyType": "Was hast du gekauft?",
       "propertyTypeOptions": {
         "ownUse": "Zum Selbstbewohnen",
@@ -110,7 +177,7 @@
         "investmentManagedHint": "Eine Verwaltung kümmert sich um den Mieter"
       },
       "moveInDate": "Geschätztes Einzugsdatum / Übergabedatum",
-      "city": "Stadt",
+      "city": "Ort",
       "cityHint": "Aktuell nur Paderborn verfügbar",
       "name": "Wie sollen wir dich ansprechen?"
     },
@@ -129,6 +196,7 @@
     },
     "askAi": "Frag den Assistenten",
     "documents": "Formular-Hub Paderborn",
+    "chooserLead": "Wähle dein Werkzeug – alle drei greifen auf denselben Stand zu.",
     "tasksDone": "{done} von {total} erledigt",
     "profileCard": {
       "title": "Profil vervollständigen",
@@ -137,6 +205,85 @@
       "cta": "Jetzt ergänzen"
     },
     "criticalBanner": "Kritische Frist – {days} Tage verbleibend"
+  },
+  "demoBanner": {
+    "badge": "Live-Demo",
+    "runningAs": "läuft als {name}",
+    "editLink": "Daten ändern",
+    "exitLink": "Demo verlassen"
+  },
+  "demoStart": {
+    "eyebrow": "Live-Demo",
+    "title": "Spiel das System einmal durch",
+    "subtitle": "Wähle eine vorbereitete Beispiel-Käuferin oder trag unten deine eigenen Daten ein – Pilot-User und Key-User sehen so den echten Ablauf vor dem Rollout.",
+    "personasHeading": "Beispiel-Käufer:innen",
+    "personasHint": "ein Klick – sofort drin",
+    "orSeparator": "oder",
+    "customHeading": "Mit eigenen Daten durchspielen",
+    "nameLabel": "Vorname",
+    "namePlaceholder": "z. B. Lisa",
+    "emailLabel": "E-Mail",
+    "emailPlaceholder": "z. B. lisa@example.de",
+    "optional": "optional",
+    "propertyTypeLabel": "Was hast du gekauft?",
+    "propertyType": {
+      "ownUse": "Eigennutzung",
+      "investmentSelf": "Kapitalanlage – ich verwalte selbst",
+      "investmentManaged": "Kapitalanlage – Hausverwaltung"
+    },
+    "cityLabel": "Stadt",
+    "cityPlaceholder": "Paderborn",
+    "moveInLabel": "Einzugsdatum",
+    "startCta": "Demo starten →",
+    "restartCta": "Demo mit neuen Daten neu starten",
+    "privacyNote": "Nichts wird gespeichert oder gesendet – die Daten leben in einem Cookie und kannst du jederzeit löschen.",
+    "footerHint": "Tipp: Nach dem Start kannst du oben jederzeit 'Demo verlassen' klicken.",
+    "existingHeading": "Demo läuft als {name}",
+    "existingHint": "Du kannst direkt weitermachen oder die Daten unten ändern.",
+    "continueCta": "Weiter →",
+    "clearCta": "Demo komplett zurücksetzen",
+    "errorInvalid": "Bitte alle Pflichtfelder ausfüllen (Name, Stadt, Einzugsdatum)."
+  },
+  "milestonesPage": {
+    "backToOverview": "← Zur Übersicht",
+    "title": "Dein Meilenstein-Tracker",
+    "subtitle": "Phase für Phase – kreuze ab, was erledigt ist. Dein Stand wird gespeichert."
+  },
+  "toolChooser": {
+    "regionLabel": "Werkzeuge",
+    "demoNote": "Live-Demo mit Beispiel-Käufer. Nach dem Login siehst du hier deinen echten Stand.",
+    "switcherLiveLabel": "{name} (Live)",
+    "hub": {
+      "title": "Formular-Hub Paderborn",
+      "body": "Wohnsitz, KFZ, Stadtwerke, ASP – alle Anmeldungen mit Profildaten vorausgefüllt.",
+      "meta": "17 Formulare bereit →"
+    },
+    "milestones": {
+      "title": "Meilenstein-Tracker",
+      "nextHint": "Als Nächstes: {task}",
+      "allDone": "Alle Aufgaben erledigt – glückwunsch!",
+      "progress": "{done} von {total} erledigt"
+    },
+    "ai": {
+      "title": "KI-Hilfe",
+      "body": "Stell deine Frage – wir antworten mit Paderborn-Bezug und eskalieren bei Bedarf an einen echten Experten.",
+      "meta": "Antwort in <10 Sek. →"
+    },
+    "milestoneLabels": {
+      "auflassung": "Auflassungsvormerkung prüfen",
+      "faelligkeit": "Fälligkeitsmitteilung abwarten",
+      "kaufpreis": "Kaufpreis überweisen",
+      "grunderwerb": "Grunderwerbsteuer zahlen",
+      "wohngebaeude": "Wohngebäudeversicherung übernehmen",
+      "handwerker": "Handwerker koordinieren",
+      "verwaltung": "Hausverwaltung auswählen",
+      "mietvertrag": "Mietvertrag vorbereiten",
+      "uebergabe": "Übergabeprotokoll vorbereiten",
+      "ummeldung": "Beim Bürgerservice ummelden",
+      "versorger": "Versorger anmelden",
+      "afa": "AfA-Dokumentation anlegen",
+      "nebenkosten": "Erste Nebenkostenabrechnung"
+    }
   },
   "milestones": {
     "auflassung": {
@@ -244,6 +391,17 @@
       "title": "Diese Daten brauchst du gleich – Klick zum Kopieren:",
       "copy": "Kopieren",
       "copied": "Kopiert"
+    },
+    "smartFill": {
+      "availableTitle": "Smart Pre-Fill verfügbar",
+      "availableBody": "Wir können deine Profildaten direkt in das offizielle Portal eintragen. Du prüfst alles und drückst selbst Absenden — wir senden nie für dich.",
+      "setupLink": "Setup öffnen",
+      "activate": "Smart Pre-Fill aktivieren & Portal öffnen",
+      "tokenIssued": "Token erzeugt (15 Min gültig). Portal sollte sich in einem neuen Tab geöffnet haben.",
+      "excludedTitle": "Hier brauchst du deinen Steuerberater",
+      "excludedBody": "ELSTER nutzt Software-Zertifikate und das Steuerberatungsgesetz (§5 StBerG) erlaubt uns hier kein Pre-Fill. Wir verweisen dich an unser Partnernetzwerk: zwei Paderborner Kanzleien mit Immobilien-Schwerpunkt.",
+      "excludedCta": "Trotzdem zu ELSTER",
+      "reverseConfirm": "Nach dem Absenden im Portal: Komm zurück hierher und klick oben „Als erledigt markieren\". So bleibt deine Übersicht in Meine Formulare aktuell."
     },
     "submission": {
       "in_person": "Persönlich vor Ort",
@@ -355,6 +513,56 @@
       "curators": "Mitkuratoren",
       "settings": "Einstellungen"
     },
+    "invitations": {
+      "title": "Käufer-Einladungen",
+      "subtitle": "Erstelle einen Code für jeden Käufer und sende ihm den Link – per E-Mail oder als Copy-Paste-Link.",
+      "backToDashboard": "Zurück zum Dashboard",
+      "listTitle": "Bestehende Einladungen",
+      "empty": "Noch keine Einladung erstellt.",
+      "create": {
+        "title": "Neue Einladung",
+        "subtitle": "Ein Code = ein Käufer. Gib die E-Mail an, und wir versenden den Zugangslink im Namen deines Büros.",
+        "labelLabel": "Name oder Label (optional)",
+        "labelPlaceholder": "z. B. Familie Müller · Hauptstr. 12",
+        "emailLabel": "E-Mail des Käufers (optional)",
+        "emailPlaceholder": "kaeufer@example.de",
+        "emailHint": "Ausfüllen, um den Code automatisch per E-Mail zu versenden.",
+        "submit": "Code erstellen",
+        "submitWithEmail": "Code erstellen & versenden",
+        "sending": "Erstelle …",
+        "successHeading": "Code erstellt",
+        "successHeadingEmail": "Code erstellt & versendet",
+        "emailSentNotice": "Wir haben den Zugang an die hinterlegte E-Mail-Adresse geschickt.",
+        "emailFailedNotice": "Versand fehlgeschlagen – bitte den Link unten manuell teilen.",
+        "copy": "Link kopieren",
+        "copied": "Kopiert ✓",
+        "shareHint": "Sende diesen Link per WhatsApp oder E-Mail an deinen Käufer."
+      },
+      "row": {
+        "noLabel": "kein Label",
+        "copyLink": "Link kopieren",
+        "copied": "Kopiert ✓",
+        "delete": "Löschen",
+        "deleting": "Lösche …",
+        "confirmDelete": "Einladung wirklich löschen?",
+        "sendEmail": "Per E-Mail senden",
+        "resendEmail": "Erneut senden",
+        "sending": "Sende …",
+        "sentTo": "Versendet an {email}",
+        "sentAt": "zuletzt {date}",
+        "sendCount": "{count, plural, =1 {1 Versand} other {# Versände}}",
+        "lastError": "Fehler beim Versand: {error}",
+        "overrideEmailLabel": "An andere Adresse senden (optional)",
+        "overrideEmailPlaceholder": "kaeufer@example.de",
+        "sendSuccess": "Einladung versendet.",
+        "sendFailed": "Versand fehlgeschlagen."
+      },
+      "status": {
+        "open": "offen",
+        "used": "eingelöst",
+        "expired": "abgelaufen"
+      }
+    },
     "dashboard": {
       "title": "Makler-Cockpit",
       "subtitle": "Alle aktiven Käuferprozesse auf einen Blick.",
@@ -406,6 +614,51 @@
         "tier9": "9+ Punkte → persönliches Dankschreiben der Geschäftsführung"
       },
       "leaderboardTitle": "Top 5 Mitkuratoren OWL (dieses Quartal)"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Anmelden",
+      "subtitle": "Wir senden dir einen einmaligen Anmelde-Link per E-Mail. Kein Passwort nötig.",
+      "emailLabel": "E-Mail",
+      "submit": "Anmelde-Link senden",
+      "sending": "Sende …",
+      "noAccount": "Noch kein Konto?",
+      "signupCta": "Als Makler registrieren",
+      "banner": {
+        "loggedOut": "Du wurdest abgemeldet.",
+        "expired": "Der Anmelde-Link ist abgelaufen. Bitte neuen Link anfordern.",
+        "invalid": "Der Anmelde-Link ist nicht mehr gültig.",
+        "bootstrap": "Konto konnte nicht eingerichtet werden. Bitte erneut versuchen oder Support kontaktieren.",
+        "generic": "Anmeldung fehlgeschlagen."
+      }
+    },
+    "signupBroker": {
+      "title": "Als Makler starten",
+      "subtitle": "14 Tage kostenlos testen. Keine Kreditkarte nötig.",
+      "fullNameLabel": "Vor- und Nachname",
+      "companyLabel": "Maklerbüro (optional)",
+      "companyPlaceholder": "z. B. Wenzel Immobilien",
+      "emailLabel": "Geschäftliche E-Mail",
+      "submit": "Konto anlegen",
+      "sending": "Sende …",
+      "alreadyHaveAccount": "Schon registriert?",
+      "loginCta": "Hier anmelden",
+      "trustNote": "DSGVO-konform · EU-Hosting · jederzeit kündbar",
+      "completedNotice": "E-Mail bestätigt – aber wir brauchen noch deinen Namen, um dein Konto fertig einzurichten."
+    },
+    "signupBuyer": {
+      "title": "Willkommen bei PropAfterCare",
+      "invitedByNamed": "Du wurdest von {broker} eingeladen. Wir helfen dir durch die ersten Wochen in deinem neuen Zuhause.",
+      "invitedGeneric": "Wir helfen dir durch die ersten Wochen in deinem neuen Zuhause.",
+      "missingCode": "Es fehlt ein Einladungscode. Bitte verwende den Link, den dein Makler dir geschickt hat.",
+      "invalidCode": "Der Einladungscode ist unbekannt. Bitte prüfe, ob du den vollständigen Link verwendest.",
+      "exhaustedCode": "Der Einladungscode ist abgelaufen oder bereits verwendet. Bitte beim Makler nachfragen.",
+      "fullNameLabel": "Dein Name",
+      "emailLabel": "Deine E-Mail",
+      "submit": "Magic Link senden",
+      "sending": "Sende …",
+      "trustNote": "DSGVO-konform · EU-Hosting · keine Werbe-Mails"
     }
   }
 }

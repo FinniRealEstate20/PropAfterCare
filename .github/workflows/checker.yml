@@ -1,0 +1,91 @@
+# Prüf-Bot: prüft PropAfterCare bei jedem Push, bei Pull Requests und alle 6 Stunden.
+# Bericht: Job-Zusammenfassung + Artefakt "checker-report". Bei Fehlern im
+# geplanten Lauf wird ein Issue "Prüf-Bot: Fehler gefunden" angelegt bzw. ergänzt.
+# Hinweis: GitHub führt geplante Läufe nur auf dem Standard-Branch aus.
+name: Prüf-Bot
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: checker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: checker
+          POSTGRES_DB: pac_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Browser für Playwright installieren
+        run: npx playwright install --with-deps chromium
+
+      - name: Prüf-Bot ausführen
+        id: check
+        env:
+          CHECKER_DATABASE_URL: postgres://postgres:checker@localhost:5432/pac_test
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run check
+
+      - name: Bericht in die Job-Zusammenfassung
+        if: always()
+        run: cat reports/checker/latest.md >> "$GITHUB_STEP_SUMMARY" || echo "Kein Bericht erzeugt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Bericht als Artefakt sichern
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checker-report
+          path: reports/checker/
+          retention-days: 30
+
+      - name: Issue bei Fehlern im geplanten Lauf
+        if: failure() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.existsSync('reports/checker/latest.md')
+              ? fs.readFileSync('reports/checker/latest.md', 'utf8').slice(0, 60000)
+              : 'Der Prüf-Bot ist abgebrochen, bevor ein Bericht entstand.';
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const title = 'Prüf-Bot: Fehler gefunden';
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'pruef-bot'
+            });
+            const text = `Lauf: ${run}\n\n${body}`;
+            if (open.length) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: open[0].number, body: text
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo, title, body: text, labels: ['pruef-bot']
+              });
+            }

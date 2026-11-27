@@ -6,7 +6,10 @@ import { getActiveBuyer } from '@/lib/activeBuyer';
 import { getForm, formatDate } from '@/lib/documents';
 import { BrokerHeader } from '@/components/BrokerHeader';
 import { DocumentForm } from '@/components/DocumentForm';
-import { AlertTriangleIcon } from '@/components/icons';
+import { ReportOutdatedButton } from '@/components/ReportOutdatedButton';
+import { getSession } from '@/lib/auth/getUser';
+import { formsUnderReview } from '@/lib/curation/service';
+import { AlertTriangleIcon, SearchIcon } from '@/components/icons';
 import type { DocumentId } from '@/types';
 
 const PROFILE_FIELD_LABELS: Record<string, string> = {
@@ -20,6 +23,8 @@ const PROFILE_FIELD_LABELS: Record<string, string> = {
   email: 'E-Mail',
   phone: 'Telefon'
 };
+
+export const dynamic = 'force-dynamic';
 
 export default async function DocumentDetailPage({
   params
@@ -36,6 +41,9 @@ export default async function DocumentDetailPage({
   const buyer = await getActiveBuyer();
 
   const fieldKeys = form.prefillCopyFields ?? ['name', 'newAddress'];
+  const session = await getSession();
+  const orgId = session?.orgId && (session.role === 'broker' || session.role === 'buyer') ? session.orgId : undefined;
+  const underReview = form.status === 'under_review' || (await formsUnderReview({ orgId })).has(form.id);
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -68,6 +76,16 @@ export default async function DocumentDetailPage({
               })}
             </span>
           </div>
+
+          {underReview && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
+              <SearchIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+              <span>
+                <strong>In Prüfung:</strong> Ein Hinweis zu diesem Formular wird gerade geprüft. Du kannst
+                es weiterhin nutzen – bitte prüfe die Angaben im Zweifel bei der offiziellen Quelle.
+              </span>
+            </div>
+          )}
 
           {/* Meta-Karten */}
           <div className="mt-6 grid grid-cols-3 gap-3 text-center">
@@ -115,10 +133,12 @@ export default async function DocumentDetailPage({
               </div>
             )}
           </div>
-
-          <p className="mt-6 text-center text-xs text-ink-muted">
-            <a href="#" className="hover:text-ink-soft">{t('reportOutdated')}</a>
-          </p>
+          <ReportOutdatedButton
+            formId={form.id}
+            reportedBy="buyer"
+            label={t('reportOutdated')}
+            underReview={underReview}
+          />
           <p className="mt-2 text-center text-xs text-ink-muted">{tc('disclaimer')}</p>
         </div>
       </div>

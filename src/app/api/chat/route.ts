@@ -1,6 +1,23 @@
 import { NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { CHAT_SYSTEM_PROMPT, findDemoAnswer } from '@/lib/chatSystem';
+import { getSession } from '@/lib/auth/getUser';
+import { createSupabaseServiceClient } from '@/lib/supabase/service';
+
+/** Trigger-Bedingung „KI-Chat ≥ 1× genutzt“ für eingeloggte Käufer festhalten (einmalig). */
+async function markChatUsed() {
+  try {
+    const session = await getSession();
+    if (session?.role !== 'buyer') return;
+    await createSupabaseServiceClient()
+      .from('buyer_profiles')
+      .update({ ai_chat_first_used_at: new Date().toISOString() })
+      .eq('user_id', session.userId)
+      .is('ai_chat_first_used_at', null);
+  } catch (err) {
+    console.error('[chat] Chat-Nutzung konnte nicht gespeichert werden', err);
+  }
+}
 
 export const runtime = 'nodejs';
 
@@ -20,6 +37,8 @@ export async function POST(request: Request) {
   if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
     return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
   }
+
+  await markChatUsed();
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   const latestUserMsg = [...body.messages].reverse().find(m => m.role === 'user')?.content ?? '';
