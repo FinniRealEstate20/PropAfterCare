@@ -1,12 +1,17 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { mockBroker, topCurators } from '@/lib/mockData';
+import { mockBroker } from '@/lib/mockData';
 import { listProposals } from '@/lib/recipeProposals/server';
 import { StatCard } from '@/components/StatCard';
 import { Logo } from '@/components/Logo';
 import { RecipeProposalsCard } from '@/components/RecipeProposalsCard';
 import { CheckIcon } from '@/components/icons';
+import { CuratorReportsPanel } from '@/components/CuratorReportsPanel';
+import { getSession } from '@/lib/auth/getUser';
+import { sessionDisplay } from '@/lib/auth/displayName';
+import { curatorStanding } from '@/lib/curation/service';
+import { formCatalog } from '@/lib/documents';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +30,15 @@ export default async function BrokerCuratorsPage({
   setRequestLocale(locale);
   const t = await getTranslations('broker');
   const initialProposals = listProposals({ limit: 50 });
+  const td = await getTranslations('documents');
+
+  // Eingeloggter Makler: echte Punkte seiner Org; sonst Demo (Mock-Startwert + Demo-Meldungen)
+  const session = await getSession();
+  const isRealBroker = session?.role === 'broker' && !!session.orgId;
+  const standing = await curatorStanding(
+    isRealBroker ? { orgId: session!.orgId!, orgName: (await sessionDisplay(session!)).orgName } : {}
+  );
+  const formOptions = formCatalog.map(f => ({ id: f.id, name: td(`items.${f.id}.name`) }));
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -70,17 +84,17 @@ export default async function BrokerCuratorsPage({
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCard
             label={t('curators.yourPoints')}
-            value={`${mockBroker.curatorPoints.currentQuarter}`}
+            value={`${standing.quarterPoints}`}
             accent="brand"
           />
           <StatCard
             label={t('curators.totalConfirmed')}
-            value={`${mockBroker.curatorPoints.totalConfirmed}`}
+            value={`${standing.totalConfirmed}`}
             accent="emerald"
           />
           <StatCard
             label={t('curators.yourRank')}
-            value={`#${mockBroker.curatorPoints.rank}`}
+            value={standing.yourRank ? `#${standing.yourRank}` : '–'}
             accent="amber"
           />
         </div>
@@ -90,9 +104,9 @@ export default async function BrokerCuratorsPage({
           <h2 className="text-lg font-semibold text-ink">{t('curators.rewards.title')}</h2>
           <div className="mt-4 space-y-3">
             {[
-              { tier: 3, label: t('curators.rewards.tier3'), reached: mockBroker.curatorPoints.currentQuarter >= 3 },
-              { tier: 6, label: t('curators.rewards.tier6'), reached: mockBroker.curatorPoints.currentQuarter >= 6 },
-              { tier: 9, label: t('curators.rewards.tier9'), reached: mockBroker.curatorPoints.currentQuarter >= 9 }
+              { tier: 3, label: t('curators.rewards.tier3'), reached: standing.quarterPoints >= 3 },
+              { tier: 6, label: t('curators.rewards.tier6'), reached: standing.quarterPoints >= 6 },
+              { tier: 9, label: t('curators.rewards.tier9'), reached: standing.quarterPoints >= 9 }
             ].map(r => (
               <div
                 key={r.tier}
@@ -115,6 +129,8 @@ export default async function BrokerCuratorsPage({
           </div>
         </section>
 
+        <CuratorReportsPanel formOptions={formOptions} />
+
         {/* KI-Vorschläge aus dem Smart-Pre-Fill-Mapper */}
         <RecipeProposalsCard initial={initialProposals} />
 
@@ -133,10 +149,10 @@ export default async function BrokerCuratorsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {topCurators.map(c => {
-                  const isYou = c.name === mockBroker.name;
+                {standing.leaderboard.map(c => {
+                  const isYou = c.you;
                   return (
-                    <tr key={c.rank} className={isYou ? 'bg-brand-50' : ''}>
+                    <tr key={`${c.rank}-${c.name}`} className={isYou ? 'bg-brand-50' : ''}>
                       <td className="px-4 py-3">
                         {RANK_BADGE_STYLES[c.rank] ? (
                           <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${RANK_BADGE_STYLES[c.rank]}`}>

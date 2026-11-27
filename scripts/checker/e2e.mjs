@@ -69,6 +69,53 @@ export async function runE2E({ base, screenshotDir }) {
       if (overflow > 2) throw new Error(`Seite ist ${overflow}px breiter als der Bildschirm`);
     });
 
+    await check('E2E: Bewertungs-Trigger mit Zeitreise + Mail-Vorschau', async () => {
+      await page.goto(base + '/de/milestones');
+      await page.waitForTimeout(800);
+      for (const t of ['Übergabeprotokoll', 'Wohngebäude']) {
+        const card = page.locator('[role=button]', { hasText: t }).first();
+        if ((await card.count()) === 0) throw new Error(`Meilenstein „${t}“ nicht gefunden`);
+        await card.click();
+        await page.waitForTimeout(200);
+      }
+      await page.goto(base + '/de/broker/reputation');
+      await page.waitForTimeout(1500);
+      const card = page.locator('article', { hasText: 'Julia' }).filter({ hasText: 'Eingezogen' });
+      await page.getByRole('button', { name: '+7 Tage' }).click();
+      await page.waitForTimeout(500);
+      const before = await card.innerText();
+      if (!/Bereit zum Versand/.test(before)) throw new Error(`nicht bereit: ${before.replace(/\n/g, ' | ').slice(0, 200)}`);
+      await card.getByRole('button', { name: 'Anfrage senden' }).click();
+      await page.waitForTimeout(1500);
+      if (!/Anfrage protokolliert/.test(await card.innerText())) throw new Error('Status nach Versand nicht aktualisiert');
+      await card.getByRole('button', { name: 'Mail-Vorschau' }).click();
+      await page.waitForTimeout(500);
+      if ((await page.locator('[role=dialog]').count()) !== 1) throw new Error('Mail-Vorschau öffnet nicht');
+      await page.keyboard.press('Escape');
+      await page.screenshot({ path: `${screenshotDir}/reputation.png`, fullPage: true });
+    });
+
+    await check('E2E: Formular melden + Backoffice-Login + Punkte', async () => {
+      await page.goto(base + '/de/documents/wasser');
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: /Formular nicht aktuell/ }).click();
+      await page.getByLabel('Neue Formular-Version im Umlauf').check();
+      await page.getByRole('button', { name: 'Melden' }).click();
+      await page.waitForTimeout(1000);
+      if ((await page.locator('text=/Meldung KUR-/').count()) === 0) throw new Error('Keine Bestätigung nach Meldung');
+      await page.goto(base + '/de/admin/curation');
+      await page.fill('#bo-pw', process.env.CHECKER_BACKOFFICE_PASSWORD ?? '');
+      await page.click('button[type=submit]');
+      await page.waitForURL('**/admin/curation', { timeout: 10_000 });
+      await page.waitForTimeout(800);
+      await page.getByRole('button', { name: /Bestätigen/ }).first().click();
+      await page.waitForTimeout(800);
+      await page.goto(base + '/de/broker/curators');
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: `${screenshotDir}/curators.png`, fullPage: true });
+      if ((await page.locator('text=Bestätigt · +1 Punkt').count()) === 0) throw new Error('Bestätigte Meldung nicht im Kuratoren-Cockpit');
+    });
+
     results.push({
       name: 'E2E: keine JavaScript-Fehler in den Seiten',
       pass: pageErrors.length === 0,

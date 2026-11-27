@@ -124,6 +124,7 @@ async function runtimeChecks(port) {
     addChecks('API- und Seiten-Prüfungen (Demo-Modus)', results, Date.now() - t);
     if (!args.has('--skip-e2e')) {
       const t2 = Date.now();
+      process.env.CHECKER_BACKOFFICE_PASSWORD = SECRETS.BACKOFFICE_PASSWORD;
       const e2e = await runE2E({ base: server.base, screenshotDir: SCREENS });
       addChecks('Browser-Strecke', e2e, Date.now() - t2);
     }

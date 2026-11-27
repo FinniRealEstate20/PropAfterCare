@@ -4,6 +4,9 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type { Buyer, PropertyType } from '@/types';
 
 import { formatStoredAddress, type StoredAddress } from './address';
+import { buildMilestonesFor } from '@/lib/milestones';
+import type { MilestoneStatus } from '@/types';
+
 import { ensureMilestonesFor, getMilestonesFor } from './milestones';
 
 interface BuyerRow {
@@ -76,7 +79,27 @@ export async function listOrgBuyers(orgId: string): Promise<Buyer[]> {
     .select(SELECT)
     .eq('org_id', orgId)
     .order('created_at', { ascending: false });
-  return (data ?? []).map(rowToBuyer);
+  const buyers = (data ?? []).map(rowToBuyer);
+  if (buyers.length === 0) return buyers;
+
+  // Meilenstein-Stand für das Cockpit (RLS erlaubt Maklern das Lesen ihrer Org)
+  const { data: rows } = await supabase
+    .from('buyer_milestones')
+    .select('buyer_id, milestone_key, status')
+    .in('buyer_id', buyers.map(b => b.id));
+  const toApp: Record<string, MilestoneStatus> = { pending: 'open', in_progress: 'in_progress', done: 'done', skipped: 'done' };
+  const byBuyer = new Map<string, Map<string, MilestoneStatus>>();
+  for (const r of (rows ?? []) as { buyer_id: string; milestone_key: string; status: string }[]) {
+    if (!byBuyer.has(r.buyer_id)) byBuyer.set(r.buyer_id, new Map());
+    byBuyer.get(r.buyer_id)!.set(r.milestone_key, toApp[r.status] ?? 'open');
+  }
+  return buyers.map(b => ({
+    ...b,
+    milestones: buildMilestonesFor(b.propertyType).map(m => ({
+      ...m,
+      status: byBuyer.get(b.id)?.get(m.id) ?? 'open'
+    }))
+  }));
 }
 
 /**

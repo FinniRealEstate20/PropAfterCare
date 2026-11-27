@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { mockBroker } from '@/lib/mockData';
+import { mockBroker, mockBuyers } from '@/lib/mockData';
+import { ReviewTriggerPanel } from '@/components/ReviewTriggerPanel';
+
+export const dynamic = 'force-dynamic';
 import { StatCard } from '@/components/StatCard';
 import { StarRating } from '@/components/StarRating';
 import { Logo } from '@/components/Logo';
@@ -90,6 +93,8 @@ export default async function BrokerReputationPage({
             accent="emerald"
           />
         </div>
+
+        <ReviewTriggerPanel demoBuyers={[...mockBuyers]} />
 
         {/* Last review */}
         <section className="mt-10">

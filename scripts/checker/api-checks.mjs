@@ -3,7 +3,8 @@
 import { client } from './http.mjs';
 
 export const SECRETS = {
-  CRON_SECRET: 'checker-cron-secret'
+  CRON_SECRET: 'checker-cron-secret',
+  BACKOFFICE_PASSWORD: 'checker-backoffice-pw'
 };
 
 const PUBLIC_PAGES = [
