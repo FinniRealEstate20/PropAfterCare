@@ -14,6 +14,11 @@ Aus jedem Notartermin werden vier Google-Bewertungen: Der Käufer erlebt Fürsor
 - Supabase (Auth + DB, Setup vorbereitet)
 - Anthropic Claude API (KI-Assistent mit Guardrails, Setup vorbereitet)
 
+## Aktueller Stand
+
+- **Verständlicher Status-Report:** [`docs/status-report-2026-11.md`](docs/status-report-2026-11.md)
+- **Technischer Analyse-Kontext:** [`docs/claude-analysis-context.md`](docs/claude-analysis-context.md)
+
 ## Lokal starten
 
 ```bash
@@ -21,6 +26,9 @@ npm install
 cp .env.example .env.local   # Keys eintragen (optional im MVP)
 npm run dev
 ```
+
+Ohne `DATABASE_URL` speichert die App in `.data/pac-store.json`. Für Postgres/Supabase:
+`DATABASE_URL=… ./scripts/db-setup.sh` und danach `DATABASE_URL` in `.env.local` setzen.
 
 Öffne http://localhost:3000 – Middleware leitet automatisch auf `/de`.
 
@@ -38,7 +46,8 @@ npm run dev
 | `/de/broker` | Makler-Cockpit (Kundenübersicht) |
 | `/de/broker/reputation` | Reputations-Cockpit (Bewertungs-Mechanik) |
 | `/de/broker/curators` | Mitkuratoren-Programm (Anreiz-System 3/6/9, Formular melden, Live-Punkte) |
-| `/de/admin/curation` | Backoffice: gemeldete Formulare prüfen (48-h-SLA, bestätigen/zurückweisen) |
+| `/de/admin/curation` | Backoffice: gemeldete Formulare prüfen (Passwort via `BACKOFFICE_PASSWORD`) |
+| `/de/admin/login` | Backoffice-Anmeldung |
 
 ## Konzept-Stand
 
@@ -77,6 +86,6 @@ docs/
 
 ✅ UI-Scaffold komplett · ✅ Mock-Daten Paderborn · ✅ Deutsche UI-Texte komplett · ✅ Build sauber
 
-✅ Reputations-Trigger (3 Bedingungen, Server-Re-Validierung, Mail via Resend oder Vorschau) · ✅ Mitkurations-Loop (Meldung → Prüfung → Punkte) · ✅ Supabase-Schema mit RLS (`supabase/migrations/0001_init.sql`)
+✅ Reputations-Trigger inkl. täglichem Cron · ✅ Mitkurations-Loop mit passwortgeschütztem Backoffice · ✅ Persistenz (JSON-Datei oder Postgres/Supabase) · ✅ Geräteübergreifender Live-Sync
 
-🚧 Supabase im Code-Pfad (Stores sind noch localStorage/In-Memory) · 🚧 Auth · 🚧 Trigger als Cron statt Cockpit-Button · 🚧 CRM-Webhook-Endpoints · 🚧 PDF-Spiegelung & Field-Mapping
+🚧 Käufer-/Makler-Login (Supabase Auth) · 🚧 Stammdaten aus der DB statt Mock · 🚧 Willkommens-/Erinnerungs-Mails · 🚧 CRM-Webhook · 🚧 PDF-Field-Mapping

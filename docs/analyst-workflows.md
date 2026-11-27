@@ -1,5 +1,7 @@
 # PropAfterCare – Analysten-Briefing: Workflows & Verbesserungen
 
+> **Hinweis (Nov. 2026):** Status- und Backend-Abschnitte dieser Datei sind überholt. Aktueller Stand: [`status-report-2026-11.md`](./status-report-2026-11.md) (verständlich) und [`claude-analysis-context.md`](./claude-analysis-context.md) (technisch/Analyse).
+
 > **Zweck dieser Datei:** Wissensbasis für die Projektfunktion „Analyst". Verdichtet das technische Hand-off ([`briefing-handoff.md`](./briefing-handoff.md)) auf das, was ein Analyst braucht, um (a) die Workflows zu verstehen, (b) sie zu bewerten und (c) priorisierte Verbesserungen abzuleiten.
 > **Stand:** Branch `claude/propaftercare-mvp-MVJBG`, Commit `60dc90e` · **Datum:** Juni 2026
 > **Lesart:** Dieses Dokument ist bewusst meinungsstark. Es benennt Lücken und Hebel – nicht nur den Ist-Zustand.

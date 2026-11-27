@@ -1,5 +1,7 @@
 # Hand-off Briefing PropAfterCare
 
+> **Hinweis (Nov. 2026):** Status- und Backend-Abschnitte dieser Datei sind überholt. Aktueller Stand: [`status-report-2026-11.md`](./status-report-2026-11.md) (verständlich) und [`claude-analysis-context.md`](./claude-analysis-context.md) (technisch/Analyse).
+
 > **Zweck dieser Datei:** Lückenloser Einstieg für eine neue Claude-Code-Session. Alles was du brauchst, um den Code-Stand, die Architektur und alle Workflows in 10 Minuten zu verstehen.
 > **Datum:** Juni 2026 · **Stand:** Commit `60dc90e` auf Branch `claude/propaftercare-mvp-MVJBG`
 
