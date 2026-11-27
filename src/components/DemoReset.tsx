@@ -29,7 +29,11 @@ export function DemoReset() {
     try {
       clearAllPacKeys();
       clearCookie('pac-active-buyer');
-      await fetch('/api/submissions', { method: 'DELETE' }).catch(() => null);
+      await Promise.all(
+        ['/api/submissions', '/api/review-requests', '/api/form-reports'].map(url =>
+          fetch(url, { method: 'DELETE' }).catch(() => null)
+        )
+      );
     } finally {
       window.location.reload();
     }

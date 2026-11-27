@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { mockBroker } from '@/lib/mockData';
+import { mockBroker, mockBuyers } from '@/lib/mockData';
+import { listReviewRequests } from '@/lib/reputation/server';
+import { ReviewTriggerPanel } from '@/components/ReviewTriggerPanel';
+
+export const dynamic = 'force-dynamic';
 import { StatCard } from '@/components/StatCard';
 import { StarRating } from '@/components/StarRating';
 import { Logo } from '@/components/Logo';
@@ -14,9 +18,9 @@ export default async function BrokerReputationPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('broker');
-  const conversion = Math.round(
-    (mockBroker.reviews.total / mockBroker.reviews.requestsSent) * 100
-  );
+  // Historie (Mock) + in dieser Sitzung über den Trigger ausgelöste Anfragen.
+  const requestsSent = mockBroker.reviews.requestsSent + listReviewRequests(mockBroker.id).length;
+  const conversion = Math.round((mockBroker.reviews.total / requestsSent) * 100);
 
   const triggerSteps = t.raw('reputation.triggerSteps') as string[];
 
@@ -82,7 +86,7 @@ export default async function BrokerReputationPage({
           />
           <StatCard
             label={t('reputation.metrics.requestsSent')}
-            value={`${mockBroker.reviews.requestsSent}`}
+            value={`${requestsSent}`}
           />
           <StatCard
             label={t('reputation.metrics.conversion')}
@@ -90,6 +94,8 @@ export default async function BrokerReputationPage({
             accent="emerald"
           />
         </div>
+
+        <ReviewTriggerPanel buyers={[...mockBuyers]} />
 
         {/* Last review */}
         <section className="mt-10">

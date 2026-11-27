@@ -5,6 +5,11 @@ import { mockBroker, topCurators } from '@/lib/mockData';
 import { StatCard } from '@/components/StatCard';
 import { Logo } from '@/components/Logo';
 import { CheckIcon } from '@/components/icons';
+import { CuratorReportsPanel } from '@/components/CuratorReportsPanel';
+import { confirmedPointsFor } from '@/lib/curation/server';
+import { formCatalog } from '@/lib/documents';
+
+export const dynamic = 'force-dynamic';
 
 const RANK_BADGE_STYLES: Record<number, string> = {
   1: 'bg-amber-100 text-amber-800 ring-1 ring-amber-300',
@@ -20,6 +25,18 @@ export default async function BrokerCuratorsPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('broker');
+  const td = await getTranslations('documents');
+
+  // Live: Mock-Startwert + im Backoffice bestätigte Meldungen dieses Quartals.
+  const livePoints = confirmedPointsFor(mockBroker.id);
+  const quarterPoints = mockBroker.curatorPoints.currentQuarter + livePoints;
+  const totalConfirmed = mockBroker.curatorPoints.totalConfirmed + livePoints;
+  const leaderboard = topCurators
+    .map(c => (c.name === mockBroker.name ? { ...c, points: quarterPoints } : c))
+    .sort((a, b) => b.points - a.points)
+    .map((c, i) => ({ ...c, rank: i + 1 }));
+  const yourRank = leaderboard.find(c => c.name === mockBroker.name)?.rank;
+  const formOptions = formCatalog.map(f => ({ id: f.id, name: td(`items.${f.id}.name`) }));
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -65,29 +82,31 @@ export default async function BrokerCuratorsPage({
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCard
             label={t('curators.yourPoints')}
-            value={`${mockBroker.curatorPoints.currentQuarter}`}
+            value={`${quarterPoints}`}
             accent="brand"
           />
           <StatCard
             label={t('curators.totalConfirmed')}
-            value={`${mockBroker.curatorPoints.totalConfirmed}`}
+            value={`${totalConfirmed}`}
             accent="emerald"
           />
           <StatCard
             label={t('curators.yourRank')}
-            value={`#${mockBroker.curatorPoints.rank}`}
+            value={yourRank ? `#${yourRank}` : '–'}
             accent="amber"
           />
         </div>
+
+        <CuratorReportsPanel brokerId={mockBroker.id} formOptions={formOptions} />
 
         {/* Belohnungs-Stufen */}
         <section className="card mt-10">
           <h2 className="text-lg font-semibold text-ink">{t('curators.rewards.title')}</h2>
           <div className="mt-4 space-y-3">
             {[
-              { tier: 3, label: t('curators.rewards.tier3'), reached: mockBroker.curatorPoints.currentQuarter >= 3 },
-              { tier: 6, label: t('curators.rewards.tier6'), reached: mockBroker.curatorPoints.currentQuarter >= 6 },
-              { tier: 9, label: t('curators.rewards.tier9'), reached: mockBroker.curatorPoints.currentQuarter >= 9 }
+              { tier: 3, label: t('curators.rewards.tier3'), reached: quarterPoints >= 3 },
+              { tier: 6, label: t('curators.rewards.tier6'), reached: quarterPoints >= 6 },
+              { tier: 9, label: t('curators.rewards.tier9'), reached: quarterPoints >= 9 }
             ].map(r => (
               <div
                 key={r.tier}
@@ -125,10 +144,10 @@ export default async function BrokerCuratorsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {topCurators.map(c => {
+                {leaderboard.map(c => {
                   const isYou = c.name === mockBroker.name;
                   return (
-                    <tr key={c.rank} className={isYou ? 'bg-brand-50' : ''}>
+                    <tr key={c.name} className={isYou ? 'bg-brand-50' : ''}>
                       <td className="px-4 py-3">
                         {RANK_BADGE_STYLES[c.rank] ? (
                           <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${RANK_BADGE_STYLES[c.rank]}`}>

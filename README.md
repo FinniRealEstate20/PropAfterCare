@@ -37,7 +37,8 @@ npm run dev
 | `/de/chat` | KI-Assistent mit Guardrails |
 | `/de/broker` | Makler-Cockpit (Kundenübersicht) |
 | `/de/broker/reputation` | Reputations-Cockpit (Bewertungs-Mechanik) |
-| `/de/broker/curators` | Mitkuratoren-Programm (Anreiz-System 3/6/9) |
+| `/de/broker/curators` | Mitkuratoren-Programm (Anreiz-System 3/6/9, Formular melden, Live-Punkte) |
+| `/de/admin/curation` | Backoffice: gemeldete Formulare prüfen (48-h-SLA, bestätigen/zurückweisen) |
 
 ## Konzept-Stand
 
@@ -76,4 +77,6 @@ docs/
 
 ✅ UI-Scaffold komplett · ✅ Mock-Daten Paderborn · ✅ Deutsche UI-Texte komplett · ✅ Build sauber
 
-🚧 Backend (Supabase-Schema, API-Routen) · 🚧 Echte KI-Chat-Anbindung · 🚧 CRM-Webhook-Endpoints · 🚧 Reputations-Trigger-Logik · 🚧 PDF-Spiegelung & Field-Mapping
+✅ Reputations-Trigger (3 Bedingungen, Server-Re-Validierung, Mail via Resend oder Vorschau) · ✅ Mitkurations-Loop (Meldung → Prüfung → Punkte) · ✅ Supabase-Schema mit RLS (`supabase/migrations/0001_init.sql`)
+
+🚧 Supabase im Code-Pfad (Stores sind noch localStorage/In-Memory) · 🚧 Auth · 🚧 Trigger als Cron statt Cockpit-Button · 🚧 CRM-Webhook-Endpoints · 🚧 PDF-Spiegelung & Field-Mapping

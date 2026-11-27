@@ -111,6 +111,8 @@ Alle Routen liegen unter `[locale]`; Middleware (`src/middleware.ts`) redirected
 | `/api/active-buyer` | POST | Setzt Cookie `pac-active-buyer` (30 Tage). Validiert gegen `mockBuyers`. |
 | `/api/lookup/address` | GET | Nominatim-Proxy (OpenStreetMap) für Adress-Autocomplete. Timeout 3.5 s, fällt sonst auf Mock zurück. Caching 30 s. |
 | `/api/lookup/place` | GET | OpenPLZ-Proxy für PLZ/Ort-Lookup. Caching 60 s. |
+| `/api/review-requests` | GET/POST/DELETE | Reputations-Trigger. POST re-validiert die 3 Bedingungen server-seitig (`evaluateReviewTrigger`), baut die White-Label-Mail (`buildReviewEmail`) und versendet über `sendMail` (Resend, sonst Vorschau). Max. 1 erfolgreiche Anfrage pro Käufer. `GET ?preview=<buyerId>` liefert die Mail-Vorschau. `simulatedNow` (Demo-Zeitreise) wird nur bis +60 Tage akzeptiert. |
+| `/api/form-reports` | GET/POST/PATCH/DELETE | Mitkuration. POST meldet Formular (`reportedBy: buyer\|broker`, Doppelmeldungen werden zusammengeführt), PATCH entscheidet (`confirmed` → +1 Punkt, `rejected` → kein Punkt). GET filtert nach `formId`/`brokerId`/`status` und liefert bei `brokerId` die bestätigten Punkte. **PATCH ist im MVP ungeschützt.** |
 
 **Wichtig:** Alle API-Routen sind `runtime: 'nodejs'`, `dynamic: 'force-dynamic'`.
 
@@ -251,13 +253,19 @@ FormEntry      { id, category, sourceType, officialSource, status,
 3. `/de/broker/reputation` → Stats (18 Reviews, Ø 4.9, 64% Conversion), Trigger-Bedingungen sichtbar
 4. `/de/broker/curators` → eigene Punkte (4 Q · 12 Total · Rang 2), Bestenliste OWL
 
-### Workflow 6 – Mitkurations-Loop (UI vorbereitet, Backoffice manuell)
-1. Makler meldet veraltetes Form (UI vorhanden, Endpoint NICHT verdrahtet)
-2. Status → `under_review` (Type definiert, kein Persist-Pfad)
-3. Backoffice-Prüfung manuell → Form-Update + Punkt-Vergabe → noch nicht implementiert
+### Workflow 6 – Mitkurations-Loop ✅ (In-Memory)
+1. Käufer meldet auf `/de/documents/[docId]` („Formular nicht aktuell?“) oder Makler auf `/de/broker/curators` → `POST /api/form-reports`
+2. Formular zeigt im Hub und auf der Detailseite „In Prüfung“ (bleibt nutzbar) – `formsUnderReview()` aus `src/lib/curation/server.ts`
+3. Backoffice auf `/de/admin/curation` (48-h-SLA-Anzeige) → bestätigen (+1 Punkt) oder zurückweisen (keine Strafe)
+4. Kuratoren-Cockpit rechnet Quartalspunkte, 3/6/9-Stufen und Bestenliste live (Mock-Startwert + bestätigte Punkte)
 
-### Workflow 7 – Reputations-Trigger (KONZEPT, nicht implementiert)
-Bedingungen alle drei: Eingezogen ≥ 7 Tage · ≥ 5 Milestones done · `aiChatUsed=true`. Aktuell nur als Doku, kein Cron-Job/Trigger.
+### Workflow 7 – Reputations-Trigger ✅ (manueller Versand im Cockpit)
+1. Käufer hakt „Übergabeprotokoll vorbereiten“ (`uebergabe` = „Eingezogen“) ab → `milestoneStore` speichert zusätzlich `doneAt` (`pac:milestone-done-at:v1`)
+2. KI-Chat-Nutzung wird pro Käufer in `pac:chat-used:v1` vermerkt (`chatUsageStore`)
+3. `/de/broker/reputation` → `ReviewTriggerPanel` wertet je Käufer `evaluateReviewTrigger()` aus (`src/lib/reputation/trigger.ts`, pure Funktion) und zeigt die 3 Bedingungen
+4. Demo-Zeitreise „+7 Tage“ (`demoClock.ts`) macht die Wartezeit vorführbar
+5. „Anfrage senden“ → `POST /api/review-requests` → Server prüft erneut → Mail (Resend oder Vorschau-Modus) → Kennzahl „Anfragen gesendet“ steigt
+6. **Offen:** Automatischer Versand per Cron/Edge-Function, sobald Milestones in Supabase liegen
 
 ---
 
@@ -265,15 +273,15 @@ Bedingungen alle drei: Eingezogen ≥ 7 Tage · ≥ 5 Milestones done · `aiChat
 
 | Bereich | Status |
 |---|---|
-| Supabase-Schema + Migrations | Nicht angelegt |
+| Supabase-Schema + Migrations | `supabase/migrations/0001_init.sql` angelegt (Tabellen, RLS, Views) – noch nicht im Code-Pfad |
 | Auth (Magic Link / OAuth) | Nicht aktiv |
 | Echtes Buyer/Broker-Persistieren | localStorage + In-Memory only |
 | Submission-Receipts dauerhaft | Verlieren sich bei Server-Restart |
 | CRM-Webhook-Endpoint | Konzeptionell ("Zapier-first") |
-| Reputations-Trigger-Job | Nicht implementiert |
-| Mitkurations-Workflow | UI-Hooks existieren, Persist fehlt |
+| Reputations-Trigger-Job | Logik + Endpoint fertig; automatischer Cron fehlt |
+| Mitkurations-Workflow | Fertig (In-Memory); Backoffice-Auth fehlt |
 | Echte PDF-Spiegelung der Kommunal-Formulare | Aktuell nur Receipts-PDF (kein Field-Mapping in Original-PDFs) |
-| E-Mail-Versand (Welcome, Reminder, Review-Request) | Kein Mailer eingebunden |
+| E-Mail-Versand | `src/lib/mailer.ts` (Resend via `RESEND_API_KEY` + `MAIL_FROM`) für Review-Requests; Welcome/Reminder fehlen |
 | Mehrsprachigkeit | i18n-Layer steht, nur `de.json` befüllt (411 Zeilen) |
 
 ---

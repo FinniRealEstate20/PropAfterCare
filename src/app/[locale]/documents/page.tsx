@@ -6,6 +6,7 @@ import { getActiveBuyer } from '@/lib/activeBuyer';
 import { formsFor, groupByCategory, documentCategories } from '@/lib/documents';
 import { BrokerHeader } from '@/components/BrokerHeader';
 import { DocumentItem } from '@/components/DocumentItem';
+import { formsUnderReview } from '@/lib/curation/server';
 import { ExternalLinkIcon, FileTextIcon, LandmarkIcon } from '@/components/icons';
 
 export default async function DocumentsPage({
@@ -18,7 +19,10 @@ export default async function DocumentsPage({
   const t = await getTranslations('documents');
   const tc = await getTranslations('common');
   const buyer = await getActiveBuyer();
-  const forms = formsFor(buyer.propertyType);
+  const underReview = formsUnderReview();
+  const forms = formsFor(buyer.propertyType).map(f =>
+    underReview.has(f.id) ? { ...f, status: 'under_review' as const } : f
+  );
   const grouped = groupByCategory(forms);
 
   return (
